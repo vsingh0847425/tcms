@@ -85,3 +85,7 @@ Open a project and change its settings, then Save settings. If another manager c
 Archiving retains project data and history. Managers can select Active to reactivate the project. Project membership can still be maintained while archived.
 
 Project lists, member lists, account search, audit history and admin users are paginated. Error messages identify missing access, validation issues, conflicts and temporary service failures. A project you cannot access appears as unavailable rather than revealing its contents.
+
+## Theme preference
+
+Use the Dark mode / Light mode button above the page to change the palette before or after login. The preference survives reload and stores only `tcms.theme` in browser storage. Authentication tokens remain in memory; changing the theme does not end your session or discard form drafts.

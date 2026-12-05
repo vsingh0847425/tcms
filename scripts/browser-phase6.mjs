@@ -7,11 +7,20 @@ const browser=await chromium.launch({headless:true});let page;
 try{
  const context=await browser.newContext();page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('http://127.0.0.1:5173/api/**',route=>route.continue({url:route.request().url().replace(':5173',':3002')}));
+ await page.goto('http://127.0.0.1:5173/login');
+ await page.getByRole('button',{name:'Dark mode',exact:true}).click();
+ await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+ assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(17, 24, 39)');
+ await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+ assert.equal(await page.getByRole('button',{name:'Dark mode',exact:true}).getAttribute('aria-pressed'),'true');
+ console.log('Browser passed: theme context changes palette and survives reload without session storage');
  async function login(role){await page.goto('http://127.0.0.1:5173/login');await page.getByLabel('Email address').fill(`${role}@tcms.demo`);await page.getByLabel('Password',{exact:true}).fill(process.env.DEMO_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('heading',{name:'Projects',exact:true}).waitFor();await page.getByRole('link',{name:'Customer Portal',exact:true}).click();await page.getByRole('link',{name:'Dashboard',exact:true}).click();}
  async function known(){await page.getByRole('article',{name:'total count',exact:true}).getByText('5',{exact:true}).waitFor();await page.getByRole('article',{name:'Execution coverage',exact:true}).getByText('60.0%',{exact:true}).waitFor();await page.getByRole('article',{name:'Pass rate',exact:true}).getByText('50.0%',{exact:true}).waitFor();await page.getByRole('article',{name:'Defects per 100 executed cases',exact:true}).getByText('66.7',{exact:true}).waitFor();}
  for(const role of ['admin','test-lead','tester','read-only']){
   await login(role);await known();await page.getByTestId('status-chart').locator('.recharts-sector').first().waitFor();assert.ok(await page.getByTestId('trend-chart').locator('.recharts-line').count()>=2);assert.ok(await page.getByTestId('priority-chart').locator('.recharts-bar').count()>=2);await page.getByRole('table',{name:'Priority distribution'}).waitFor();await page.getByRole('table',{name:'Tester progress'}).getByText('Demo tester',{exact:true}).waitFor();
-  console.log(`Browser passed: ${role} dashboard values and all three charts`);
+  await page.getByRole('button',{name:'Dark mode',exact:true}).click();await known();
+  assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage)),['tcms.theme']);
+  console.log(`Browser passed: ${role} dashboard values, all three charts and theme switch preserves session`);
   if(role!=='read-only'){await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('heading',{name:'Welcome back'}).waitFor();}
  }
  await page.getByTestId('status-chart').locator('.recharts-sector').first().hover();await page.getByTestId('status-chart').locator('.recharts-default-tooltip').waitFor({state:'visible'});

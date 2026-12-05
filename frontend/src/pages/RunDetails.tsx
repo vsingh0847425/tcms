@@ -1,4 +1,4 @@
-import {lazy,Suspense,useCallback,useEffect,useMemo,useState,type FormEvent} from 'react';
+import {lazy,memo,Suspense,useCallback,useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {useAuth} from '../state';
 import {Assignee,Pagination,priorities,ProjectNav,useProjectInfo} from './test-shared';
@@ -15,7 +15,7 @@ function Details({projectId,runId}:{projectId:string;runId:string}){
     <div className="run-layout"><aside><h2>Cases in this run</h2>{items.map(i=><button key={i.id} className={`run-choice ${selected===i.id?'selected':''}`} onClick={()=>setSelected(i.id)}><span>{i.position}. {i.snapshot.title}</span><span className={`badge outcome-${i.status}`}>{i.status}</span></button>)}<Pagination page={page} total={total} onPage={p=>{setSelected('');setPage(p);}}/></aside><div>{item&&<ItemPanel key={item.id} item={item} projectId={projectId} active={project?.status==='active'} refreshing={loading} onSaved={refresh}/>}</div></div>
   </>}{!run&&!error&&<p role="status">Loading run…</p>}</>;
 }
-function ItemPanel({item,projectId,active,refreshing,onSaved}:{item:RunItem;projectId:string;active:boolean;refreshing:boolean;onSaved:()=>void}){
+const ItemPanel=memo(function ItemPanel({item,projectId,active,refreshing,onSaved}:{item:RunItem;projectId:string;active:boolean;refreshing:boolean;onSaved:()=>void}){
   const {user,canManage,request,download}=useAuth();const command=useCommand();const canExecute=user?.role!=='read-only'&&active;const canCorrect=canManage||item.lastExecutedBy===user?.id;const [outcome,setOutcome]=useState<(typeof outcomes)[number]>('pass');const [actual,setActual]=useState('');const [reason,setReason]=useState('');const [error,setError]=useState('');const [notice,setNotice]=useState('');const [busy,setBusy]=useState(false);const [history,setHistory]=useState(false);const [assignee,setAssignee]=useState(item.assigneeId);const [evidenceVersion,setEvidenceVersion]=useState(0);
   const [commentPage,setCommentPage]=useState(1);const [comments,setComments]=useState<components['schemas']['CommentPage']>();const [attachments,setAttachments]=useState<components['schemas']['AttachmentPage']>();
   useEffect(()=>{setAssignee(item.assigneeId);},[item.assigneeId]);
@@ -40,4 +40,4 @@ function ItemPanel({item,projectId,active,refreshing,onSaved}:{item:RunItem;proj
     <section><h2>Attachments</h2><ul>{attachments?.items.map(a=><li key={a.id}><button className="secondary" onClick={()=>void download(`/attachments/${a.id}/download`,a.originalName).catch(e=>setError(e.message))}>Download {a.originalName}</button> <small>{a.size.toLocaleString()} bytes</small></li>)}</ul>{canExecute&&<form onSubmit={e=>void postForm(e,'attachment')}><label>Evidence file<input name="file" type="file" required accept=".png,.jpg,.jpeg,.pdf,.txt"/></label><small>PNG, JPEG, passive PDF or UTF-8 text. Maximum 5 MiB per file and 10 files per item.</small><button disabled={locked||(attachments?.total??0)>=10}>Upload attachment</button></form>}</section>
     {canExecute&&item.status==='fail'&&<section><h2>Create defect from failure</h2><form onSubmit={e=>void postForm(e,'defect')}><label>Defect title<input name="title" required maxLength={200}/></label><label>Defect description<textarea name="description" aria-label="Defect description" maxLength={10000}/></label><label>Severity<select aria-label="Severity" name="severity" defaultValue="medium">{priorities.map(v=><option key={v}>{v}</option>)}</select></label><button disabled={locked}>Create defect</button></form><Link to={`/projects/${projectId}/defects`}>View project defects</Link></section>}
   </>;
-}
+});

@@ -65,7 +65,7 @@ Case delete/assignment actions call deleteTestCase/assignCase from the list/deta
 | User, memory-only access token, expiry | AuthContext | Until logout/reload/expiry |
 | Current accessible project | ProjectContext | Derived from URL; cleared on logout/project removal |
 | Permissions | Derived hook/context from role and project | Recompute on account/project changes; backend remains authoritative |
-| Theme | ThemeContext | Default theme; optional preference persistence contains no credentials |
+| Theme | ThemeContext | Light/dark state, default light; persist only `tcms.theme` in browser storage, tolerate unavailable storage; apply on login and authenticated pages |
 | List query/filter/page | URL search parameters | Shareable navigation; reset page when filters change |
 | Form values and base revision | Local form state | Until successful save/cancel; preserve draft on conflict |
 | Server collections and request state | Scoped data hooks | Keys include account/project/filter; cancel or ignore stale responses |
@@ -88,4 +88,4 @@ Manager-only controls include authoring, bulk actions, and assignments. Executor
 
 Use useCallback for case step-edit handlers and execution submission callbacks passed to memoized children. Use useMemo for derived UI statistics, chart datasets, selections, and local sorting of already-loaded data. Do not replace server-wide filtering/sorting with calculations over only one page. Virtual rows must preserve stable case IDs, selection state and keyboard navigation. Clear bulk selection when project/filter/page changes in the initial implementation so hidden pages are never mutated unexpectedly.
 
-The backend defines statistics; the frontend formats them and uses the same documented denominators. Chart tooltips, legends and adjacent tables expose exact values. Form controls have labels; dialogs restore focus; status uses text as well as color. Visible dark-mode switching remains optional.
+The backend defines statistics; the frontend formats them and uses the same documented denominators. Chart tooltips, legends and adjacent tables expose exact values. Form controls have labels; dialogs restore focus; status uses text as well as color. Theme switching is implemented as the optional dark-mode bonus and makes the required theme context functional. A global toggle is available before and after login; changing it must not reset authentication or drafts. Browser checks verify both palettes and persistence across reload.

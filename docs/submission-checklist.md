@@ -19,3 +19,5 @@
 | Live HTTPS demo | Hosting/domain/operator access not yet supplied; deployment templates prepared |
 
 The source archive remains a separately verified release snapshot; current publication status is recorded in this repository. Commit history must reflect actual work from initialization onward, without backdating or reconstructing fictitious earlier commits. Optional bonuses are not required for core completion.
+
+For the current 122-item requirement mapping, audit fixes, executed checks and delivery qualifications, see [requirement checkpoints](./requirement-checkpoints.md). The locally verified release does not complete the public HTTPS demo or private reviewer credential handoff.

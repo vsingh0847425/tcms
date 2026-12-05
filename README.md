@@ -103,3 +103,7 @@ Use the local `DEMO_PASSWORD` value to sign in. Seeding creates one Customer Por
 Generate client types with `npm run generate:api`; do not edit generated output. The OpenAPI document remains the transport source of truth and supplies backend request validation. The frontend's shared authenticated request wrapper uses generated response models. [Numbered migrations](./backend/migrations/) are authoritative for persistence; the original SQL model is a retained design reference. Package versions are exact and [package-lock.json](./package-lock.json) pins the complete dependency tree. TypeScript 5.9.3 is retained for the OpenAPI generator's declared compatibility.
 
 Node.js 24 is an LTS release line; runtime selection was checked against the [official release information](https://nodejs.org/en/blog/release/v24.23.0). Redis archive integrity was checked against the [official checksum list](https://github.com/redis/redis-hashes).
+
+## Assignment acceptance checkpoints
+
+The [requirement-by-requirement MDD audit](./docs/requirement-checkpoints.md) maps the original assignment to models, code and executed checks, with explicit delivery qualifications and optional-feature status. Theme management now includes a persistent light/dark toggle. Public HTTPS deployment remains outstanding.

@@ -51,6 +51,20 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   return <ProjectState.Provider value={value}>{children}</ProjectState.Provider>;
 }
 export function useProject() { const value = useContext(ProjectState); if (!value) throw new Error('ProjectProvider missing'); return value; }
-const Theme = createContext({ theme: 'light' });
-export function ThemeProvider({ children }: { children: ReactNode }) { return <Theme.Provider value={{ theme: 'light' }}>{children}</Theme.Provider>; }
-export function useTheme() { return useContext(Theme); }
+type ThemeName = 'light' | 'dark';
+const Theme = createContext<{ theme: ThemeName; toggleTheme: () => void } | null>(null);
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<ThemeName>(() => {
+    try { return localStorage.getItem('tcms.theme') === 'dark' ? 'dark' : 'light'; }
+    catch { return 'light'; }
+  });
+  const toggleTheme = useCallback(() => setTheme(current => current === 'light' ? 'dark' : 'light'), []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { localStorage.setItem('tcms.theme', theme); } catch { /* Theme still works without storage. */ }
+  }, [theme]);
+  const value = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
+  return <Theme.Provider value={value}>{children}</Theme.Provider>;
+}
+export function useTheme() { const value = useContext(Theme); if (!value) throw new Error('ThemeProvider missing'); return value; }

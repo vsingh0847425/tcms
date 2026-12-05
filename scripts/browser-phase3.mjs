@@ -29,7 +29,7 @@ try {
     assert.equal(await page.getByRole('button',{name:'Save settings',exact:true}).count(),manages?1:0);
     assert.equal(await page.getByRole('button',{name:'Search accounts',exact:true}).count(),manages?1:0);
     if (!manages) assert.equal(await page.getByRole('button',{name:/^Remove /}).count(),0);
-    assert.equal(await page.evaluate(() => localStorage.length),0);
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(key => key !== 'tcms.theme')),[]);
     assert.deepEqual(errors,[]);
     await page.getByRole('button',{name:'Sign out',exact:true}).click();
     await page.getByRole('heading',{name:'Welcome back'}).waitFor();

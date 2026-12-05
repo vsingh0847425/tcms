@@ -32,7 +32,7 @@ try{
  const api=await fetch(`${base}/openapi.json`);const schema=await api.json();assert.equal(schema.servers[0].url,'/api');assert.equal((await fetch(`${base}/api/health`)).status,200);
  checks.push('Compiled production-mode server served SPA routes, health and relative OpenAPI while private paths returned 404');
  run(process.execPath,['scripts/browser-release.mjs'],source,{...env,RELEASE_BASE_URL:base,PLAYWRIGHT_BROWSERS_PATH:resolve('.local/playwright')});checks.push('Compiled frontend browser checks: Swagger UI and all four role workflows passed');
- const report={verifiedAt:new Date().toISOString(),archiveSha256:checksum,sourceFiles:manifest.files.length,node:process.version,checks,publication:'Not performed; repository/hosting destination and author identity are pending.'};
+ const report={verifiedAt:new Date().toISOString(),archiveSha256:checksum,sourceFiles:manifest.files.length,node:process.version,checks,publication:'This verifier checks local release reproducibility only; repository publication and public hosting status are recorded in docs/requirement-checkpoints.md.'};
  await writeFile('release/verification.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));
 }finally{
  if(server&&server.exitCode===null){server.kill('SIGTERM');await once(server,'exit');}
