@@ -1,3 +1,4 @@
+import {caseBonuses} from './case-bonuses.js';
 import { randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import type { Pool, PoolClient, QueryResultRow } from 'pg';
@@ -66,6 +67,7 @@ export function testManagement({pool,redis,cachePrefix='tcms'}: Dependencies, {s
     }
     await db.query('UPDATE test_cases SET deleted_at=now(),updated_at=now(),revision=revision+1 WHERE id=ANY($1::uuid[])',[ids]);
   }
+  router.use(caseBonuses(pool,{scope,transaction,audit},{resource,writable,getCase,children,assignable,bump}));
   router.get('/testcases',async(req,res)=>{
     const projectId=String(req.query.projectId); await scope(pool,res.locals.principal,projectId);
     const args:unknown[]=[projectId]; const where=['c.project_id=$1','c.deleted_at IS NULL'];

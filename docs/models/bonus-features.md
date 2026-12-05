@@ -1,0 +1,23 @@
+# Bonus feature model
+
+The user promoted O01/O02/O04/O06/O07 into required scope on 2026-12-05. O03 email and O05 hosted CI/CD remain optional. This model extends the existing authorization, transaction, audit and cache-generation policies.
+
+## Contracts and acceptance
+
+- **BON-NOTIFY:** One React-Toastify container follows the theme. Successful mutation requests show toasts; errors keep actionable inline context and also notify. Abort/cancel does not notify. Do not put tokens or server internals in notifications.
+- **BON-TRANSFER (O01/O02):** Export/import CSV and XLSX with columns title, description, priority, type, preconditions, postconditions, steps, tags. Steps/tags are JSON cells. Assignment is excluded for portable project-to-project files. Export is available to project readers, limited to 500 cases per request with explicit pagination. Managers import up to 500 new cases atomically; imported IDs never overwrite existing definitions. Import is limited to 512 KiB, workbook expansion 10 MiB, one worksheet, no formula cells. CSV formula-leading text is escaped on export and reversibly unescaped on import. An invalid row rolls back all rows. Downloaded templates use the same schema. Import uses the case rate budget and an idempotency key, retained for 24 hours.
+- **BON-VERSIONS (O04):** Every committed case revision is captured in an immutable database snapshot, including steps/tags, actor and time. Migration captures only the current baseline; earlier unsaved versions cannot be reconstructed. Readers can paginate/view history. Managers restore a version with a required reason and current revision, creating a new revision rather than rewriting history. Restore does not revive a deleted case or restore old suite memberships. Historical assignment is restored only when still eligible; otherwise restore rejects and the manager can edit explicitly.
+- **BON-COMMENTS (O07):** All project readers see paginated case discussion with author and timestamp. Admin/lead/tester can append plain-text comments on active, nondeleted cases. Read-only cannot post. Comments remain immutable, scoped, audited, and preserved after case deletion. Refresh retrieves other members' comments; live push/mentions/editing are not included.
+- **BON-SCHEDULE (O06):** Managers schedule a suite at an explicit timestamp (UI local datetime is sent as ISO UTC), optionally daily or weekly. Schedule create/cancel uses project authorization and execution rate budget. All readers can view schedule history and last resulting run. A native API-process worker checks every 30 seconds and on startup, using the same PostgreSQL authorization advisory lock as writes. It rechecks creator active role, membership, project active status, suite and case definitions before each occurrence. Invalid schedules fail visibly. Creating a run and advancing the schedule commit together; rollback/restart cannot duplicate an occurrence. Downtime creates at most one overdue occurrence per poll and advances recurring schedules past the current time (no catch-up flood). Cancel is revision-protected; completed/cancelled/failed schedules are terminal. Worker creates pending manual runs; no test results are synthesized. Worker is disabled in NODE_ENV=test except explicit test calls.
+
+## Persistence
+
+Migration 004 adds immutable case_versions, case_comments, and run_schedules. Deferred triggers capture completed case definitions after step/tag updates. Versions use (case_id, revision); comments reference case/author; schedules have a same-project suite FK, creator, next timestamp, recurrence, state, revision, last run/error. Runtime privileges follow least privilege. Shared run creation serves both manual requests and the worker, including immutable case snapshots and analytics invalidation.
+
+## UI
+
+Case list gains a transfer page with download/template/import controls and an explicit create-new confirmation. Case details gain lazy version/discussion panels with preview/restore and comment composer. Project navigation gains a schedule page with creator controls and resulting run links. Existing transient feedback moves to Toastify; persistent validation context stays inline.
+
+## Verification
+
+API tests cover all formats, malformed/oversize/formula files, atomic rollback, role/project access, import replay, immutable snapshots and restore conflicts, comment ownership/scope, due/recurring/cancelled/revoked schedules and concurrent workers. Browser checks cover file transfer, restore, collaborative comments, schedule creation/cancellation and themed success/error notifications. Re-run original integration/browser workflows after refactoring shared run creation.

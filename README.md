@@ -2,7 +2,7 @@
 
 A Model Driven Development assignment using React, Express, PostgreSQL and Redis. Native development only: no Docker is required.
 
-Current implementation: all 50 modeled API operations, dashboards and required local workflows are implemented. **Phase 7 release preparation** adds Swagger UI, clean source packaging and native deployment templates. See the [user guide](./docs/user-guide.md), [release verification procedure](./docs/phase-7-release.md), [submission checklist](./docs/submission-checklist.md) and [measured caching report](./docs/performance-report.md). The source is published on the `main` branch of [vsingh0847425/tcms](https://github.com/vsingh0847425/tcms). The public HTTPS demo still needs hosting/domain and operator details.
+Current implementation: all 59 modeled API operations, dashboards and required local workflows are implemented. **Phase 7 release preparation** adds Swagger UI, clean source packaging and native deployment templates. See the [user guide](./docs/user-guide.md), [release verification procedure](./docs/phase-7-release.md), [submission checklist](./docs/submission-checklist.md) and [measured caching report](./docs/performance-report.md). The source is published on the `main` branch of [vsingh0847425/tcms](https://github.com/vsingh0847425/tcms). The public HTTPS demo still needs hosting/domain and operator details.
 
 ## Local startup
 
@@ -106,4 +106,8 @@ Node.js 24 is an LTS release line; runtime selection was checked against the [of
 
 ## Assignment acceptance checkpoints
 
-The [requirement-by-requirement MDD audit](./docs/requirement-checkpoints.md) maps the original assignment to models, code and executed checks, with explicit delivery qualifications and optional-feature status. Theme management now includes a persistent light/dark toggle. Public HTTPS deployment remains outstanding.
+The [requirement-by-requirement MDD audit](./docs/requirement-checkpoints.md) maps the original assignment to models, code and executed checks, with explicit delivery qualifications and optional-feature status. Theme management includes a persistent light/dark toggle, and the requested bonus extension adds transfer, versions, discussion and scheduling. Public HTTPS deployment remains outstanding.
+
+## Transfer, collaboration and scheduled runs
+
+CSV/XLSX import/export, complete case version history from rollout with restore, case discussions, and once/daily/weekly scheduled suite runs are implemented. React-Toastify follows the light/dark theme. See the [user guide](./docs/user-guide.md), [bonus model](./docs/models/bonus-features.md) and [validation record](./docs/bonus-validation.md). Run `npm run test:bonus` and `npm run test:browser-bonus` for focused checks. Native setup must apply migration 004 using `npm run db:migrate`; the API runs the scheduler automatically.

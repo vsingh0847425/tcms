@@ -268,3 +268,15 @@ The initial [model package](./models/README.md) now supplies the following artif
 Generate frontend API types/client bindings from the OpenAPI source where practical. Define whether request validators derive from OpenAPI or are checked against it; do not maintain contradictory schema sources. Keep database constraints as persistence invariants and document their mapping to API validation. Application behavior changes must update the corresponding model and tests.
 
 Working policies for role/membership interaction, sessions, archival, tester ownership, definition limits, and metric interpretation are now documented in the model package. Deployment storage quotas and benchmark thresholds remain open. Optional assignment bonuses remain outside mandatory scope; execution snapshots preserve history without requiring a full case-versioning product feature.
+
+## 14. Promoted bonus requirements (2026-12-05)
+
+The user has now requested O01, O02, O04, O06 and O07 as implementation scope, plus React-Toastify notifications. These supersede the earlier statement that all bonuses remain optional. The [bonus model](./models/bonus-features.md) defines limits and acceptance rules; the generated OpenAPI frontend types cover the new endpoints.
+
+- **BON-NOTIFY:** Theme-aware React-Toastify success/error messages, with persistent inline validation context and no notifications for cancelled requests.
+- **BON-TRANSFER:** Project-authorized CSV and XLSX export; manager-only atomic create-new imports with strict data/file bounds, portable definitions and retry protection.
+- **BON-VERSIONS:** Immutable committed case definitions with actor/time/reason; role-protected preview and restore into a new optimistic revision; honest rollout baseline.
+- **BON-COMMENTS:** Shared case discussion, append-only plain-text comments, author/time, pagination and project/role enforcement.
+- **BON-SCHEDULE:** Native once/daily/weekly suite schedules, UTC intervals, permission checks at execution time, safe cancellation, visible failures and transactionally unique run creation. Scheduled runs require manual test execution afterward.
+
+Email notifications and hosted CI/CD remain optional and unimplemented. No Docker is introduced.

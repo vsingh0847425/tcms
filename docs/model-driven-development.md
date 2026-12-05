@@ -55,3 +55,7 @@ Each feature follows: update models → implement contract/schema/backend/UI →
 ## Assignment re-audit
 
 See the [full requirement checkpoints](./requirement-checkpoints.md) for the 2026-12-05 end-to-end review. The UI model was updated before implementing working theme state; execution memoization and case selection derivation were aligned with the hook requirements. The current verification matrix distinguishes executed coverage from broader unexercised scenarios.
+
+## Bonus implementation extension
+
+The user promoted O01/O02/O04/O06/O07 on 2026-12-05. The [bonus model](./models/bonus-features.md) and 59-operation contract define CSV/XLSX transfer, immutable case history/restore, collaborative comments and native scheduling before their implementation. React-Toastify replaces transient inline notifications. See [bonus validation](./bonus-validation.md) for executed checks and documented limits.

@@ -6,7 +6,7 @@ Update after Phase 2: the [native foundation validation](../phase-2-validation.m
 
 | Artifact | Purpose |
 | --- | --- |
-| [OpenAPI contract](./openapi.json) | 50 operations across 33 paths, 54 schemas, request/response shapes, pagination, security, role and rate-limit metadata; includes Phase 4 membership snapshot and Phase 5 run fields |
+| [OpenAPI contract](./openapi.json) | 59 operations across 40 paths, 66 schemas, request/response shapes, pagination, security, role and rate-limit metadata; includes Phase 4 membership snapshot and Phase 5 run fields |
 | [PostgreSQL schema model](./schema.sql) | 17 tables, enum types, foreign keys, indexes, revision/cache counters and history-protection triggers |
 | [Design decisions](./decisions.md) | Working defaults, source-of-truth rules, service invariants and deferred deployment choices |
 | [Behavior models](./workflows.md) | 11 use cases, session/project/run/defect states, authorization, transactions, idempotency, uploads and caching |
@@ -36,3 +36,7 @@ Historical handoff below: implementation has since reached Phase 6. All 50 model
 6. Begin authentication/project implementation against these contracts and the verification matrix.
 
 Keep the distinction between authored models and executed verification visible. Public hosting, storage quota and performance thresholds remain environment-dependent decisions, documented in the decision register.
+
+## Promoted bonus feature model
+
+[Bonus features](./bonus-features.md) extends the contract with CSV/XLSX transfer, case versions/restore, case discussion and native scheduled runs. Migration 004 is authoritative for the added persistence model; the initial SQL model remains a historical baseline. React-Toastify supplies themed notifications.

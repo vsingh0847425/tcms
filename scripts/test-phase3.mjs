@@ -22,11 +22,12 @@ try {
   const runtime = new URL(process.env.DATABASE_URL), owner = new URL(process.env.MIGRATION_DATABASE_URL);
   runtime.pathname = `/${name}`; owner.pathname = `/${name}`;
   const env = { ...process.env, DATABASE_URL: runtime.href, MIGRATION_DATABASE_URL: owner.href, TEST_DATABASE_NAME: name, NODE_ENV: 'test', JWT_SECRET: randomBytes(48).toString('hex'), UPLOAD_DIR:uploadDir };
+  const browserBonus=process.argv.includes('--browser-bonus');
   const browser5=process.argv.includes('--browser5');
   const browser6=process.argv.includes('--browser6');
   const benchmark=process.argv.includes('--benchmark');
-  const browserTest=process.argv.includes('--browser4')||browser5||browser6;
-  const testFile = process.argv.includes('--phase6') ? 'test/phase6.integration.ts' : process.argv.includes('--phase5') ? 'test/phase5.integration.ts' : process.argv.includes('--phase4') ? 'test/phase4.integration.ts' : 'test/phase3.integration.ts';
+  const browserTest=process.argv.includes('--browser4')||browser5||browser6||browserBonus;
+  const testFile = process.argv.includes('--bonus') ? 'test/bonus.integration.ts' : process.argv.includes('--phase6') ? 'test/phase6.integration.ts' : process.argv.includes('--phase5') ? 'test/phase5.integration.ts' : process.argv.includes('--phase4') ? 'test/phase4.integration.ts' : 'test/phase3.integration.ts';
   for (const [args, cwd] of [[['scripts/migrate.mjs'], process.cwd()], ...((browserTest||benchmark)?[]:[[['--import', 'tsx', '--test', testFile], resolve('backend')]])]) {
     const result = spawnSync(process.execPath, args, { env, cwd, stdio: 'inherit' });
     if (result.status !== 0) { process.exitCode = 1; break; }
@@ -45,7 +46,7 @@ try {
     }finally{await db.end();}
     server=spawn(process.execPath,['--import','tsx','src/server.ts'],{cwd:resolve('backend'),env:{...env,PORT:'3002'},stdio:['ignore','pipe','inherit']});
     await new Promise((resolveReady,reject)=>{const timer=setTimeout(()=>reject(new Error('Isolated API startup timed out')),10000);server.stdout.on('data',chunk=>{if(chunk.toString().includes('API listening')){clearTimeout(timer);resolveReady();}});server.once('exit',()=>{clearTimeout(timer);reject(new Error('Isolated API exited before readiness'));});});
-    const result=spawnSync(process.execPath,[browser6?'scripts/browser-phase6.mjs':browser5?'scripts/browser-phase5.mjs':'scripts/browser-phase4.mjs'],{env,stdio:'inherit'});if(result.status!==0)process.exitCode=1;
+    const result=spawnSync(process.execPath,[browserBonus?'scripts/browser-bonus.mjs':browser6?'scripts/browser-phase6.mjs':browser5?'scripts/browser-phase5.mjs':'scripts/browser-phase4.mjs'],{env,stdio:'inherit'});if(result.status!==0)process.exitCode=1;
   }
 } finally {
   if(server&&server.exitCode===null){server.kill('SIGTERM');await once(server,'exit');}

@@ -1,3 +1,4 @@
+import {toast} from 'react-toastify';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { components } from './api/generated';
 
@@ -11,18 +12,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const request = useCallback(async <T,>(path: string, options: RequestInit = {}): Promise<T> => {
     const response = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? '/api'}${path}`, { ...options,
-      headers: { ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}), ...options.headers } });
+      headers: { ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}), ...options.headers } }).catch(error=>{if(error?.name==='AbortError')throw error;const message='Could not reach the server. Please retry.';toast.error(message,{toastId:'network-error'});throw new RequestError(message,0);});
     const body = response.status === 204 ? undefined : await response.json();
     if (!response.ok) {
       if (response.status === 401 && session) setSession(null);
       const retry = response.headers.get('Retry-After');
-      throw new RequestError((body?.error?.message ?? 'Request failed.') + (retry ? ` Retry in ${retry} seconds.` : ''), response.status);
+      const message=(body?.error?.message ?? 'Request failed.') + (retry ? ` Retry in ${retry} seconds.` : '');
+      toast.error(message,{toastId:message});throw new RequestError(message,response.status);
     }
+    const method=options.method??'GET';
+    const messages:Record<string,string>={'/testcases':'Test case created.','/projects':'Project created.','/testsuites':'Suite created.','/testruns':'Test run created.','/testcases/import':String(body?.imported??0)+' cases imported.','/schedules':'Schedule created.'};
+    if(method==='DELETE'&&!path.startsWith('/projects/'))toast.success('Deleted successfully.');
+    else if(method==='PATCH'&&path.startsWith('/defects/'))toast.success('Defect saved.');
+    else if(method==='POST'&&messages[path])toast.success(messages[path]);
+    else if(method==='POST'&&path.endsWith('/restore'))toast.success('Case version restored.');
+    else if(method==='POST'&&path.startsWith('/testcases/')&&path.endsWith('/comments'))toast.success('Case comment added.');
+    else if(method==='POST'&&path.endsWith('/cancel'))toast.success('Schedule cancelled.');
+    else if(method==='PUT'&&/^\/testcases\/[^/]+$/.test(path))toast.success('Test case saved.');
+    else if(method==='PUT'&&path.endsWith('/assignment'))toast.success('Assignment saved.');
     return body as T;
   }, [session]);
   const download=useCallback(async(path:string,name:string)=>{
     const response=await fetch(`${import.meta.env.VITE_API_BASE_URL??'/api'}${path}`,{headers:session?{Authorization:`Bearer ${session.accessToken}`}:{}});
-    if(!response.ok){if(response.status===401)setSession(null);const error=await response.json();throw new RequestError(error?.error?.message??'Download failed.',response.status);}
+    if(!response.ok){if(response.status===401)setSession(null);const error=await response.json();const message=error?.error?.message??'Download failed.';toast.error(message,{toastId:message});throw new RequestError(message,response.status);}
     const url=URL.createObjectURL(await response.blob());const link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   },[session]);
   const signIn = useCallback(async (email: string, password: string) => {
@@ -32,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     // Do not claim server logout succeeded if revocation could not be reached.
     await request('/auth/logout', { method: 'POST' });
-    setSession(null);
+    toast.dismiss();toast.clearWaitingQueue();setSession(null);
   }, [request]);
   useEffect(() => {
     if (!session) return;

@@ -89,3 +89,31 @@ Project lists, member lists, account search, audit history and admin users are p
 ## Theme preference
 
 Use the Dark mode / Light mode button above the page to change the palette before or after login. The preference survives reload and stores only `tcms.theme` in browser storage. Authentication tokens remain in memory; changing the theme does not end your session or discard form drafts.
+
+## Notifications
+
+React-Toastify displays success and error messages at the top right using the selected light/dark theme. Toasts can be dismissed and pause while hovered. Validation errors also stay beside the relevant form so you can correct them after a toast closes.
+
+## CSV and Excel transfer
+
+Open Test cases → Import / export. Every project reader can download CSV or Excel (.xlsx), including a blank template. Each numbered export page contains at most 500 cases in stable creation order; download subsequent pages for larger projects. Exported definitions include title, description, priority, type, conditions, steps and tags, but exclude assignments and execution results.
+
+Managers can import a template-format file up to 512 KiB containing 1–500 new cases. The eight columns must remain in template order. `steps` is a JSON array such as `[{"position":1,"action":"Open page","expectedResult":"Page appears"}]`; `tags` is a JSON array such as `["smoke","login"]`. Priorities/types use lowercase values. All rows validate before anything is saved. Imports never overwrite existing IDs or definitions and do not assign a suite automatically. A failed row reports its row number; correct the file and choose it again. Retrying the same uncertain submission reuses its key to prevent duplicate imports; choosing a file again starts a new import.
+
+Excel imports require one plain-text worksheet, no formula cells, and bounded workbook expansion. CSV exports escape spreadsheet formula-leading values; importing our unchanged export restores those strings. Old `.xls` files are not supported; save as `.xlsx` or CSV.
+
+## Definition versions and shared case discussion
+
+Open a case → View versions and discussion. Preview a version to inspect its complete definition. Managers can restore it with a reason while the project/case is writable. Restore creates a new revision and audit event; existing run snapshots stay unchanged. Stale edits/restores fail rather than overwriting newer work. If a historical assignee is no longer eligible, restore rejects instead of silently granting access. Deleted cases retain readable history but cannot be restored through this action.
+
+Version history starts at the migration baseline; earlier revisions were never stored and cannot be reconstructed. New edits, bulk changes, imports and assignment changes capture complete committed snapshots.
+
+Admins, leads and testers can post plain-text case comments; readers can view but cannot post. Author names and timestamps accompany comments. Use Refresh history and discussion to see teammates' additions. Comments are append-only; mentions, real-time push and comment editing are not included.
+
+## Scheduled runs
+
+Open Schedules. Managers choose a nonempty suite, a future local date/time, and Once, Daily or Weekly. The server stores UTC timestamps. Daily/weekly means a fixed 24-hour/7-day interval, so local wall-clock time can shift across daylight-saving changes. All project readers can view schedules and open the latest resulting run; managers can cancel active schedules.
+
+Keep the native API process, PostgreSQL and Redis running. The scheduler polls every 30 seconds and on API startup. Due schedules create pending manual suite runs; testers still perform the steps and record results. The worker rechecks the creator's current role/membership, active project, suite and case validity. Revoked access or an invalid/deleted/empty suite marks the schedule failed with a visible reason; create a new schedule after correcting the cause.
+
+Multiple API processes do not create duplicate occurrences. After downtime, recurring schedules create one overdue run then advance to a future occurrence rather than creating a backlog. Unexpected database errors roll back and retry on a later poll. There is a limit of 100 active schedules per project.

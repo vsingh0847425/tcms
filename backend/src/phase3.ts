@@ -1,3 +1,4 @@
+import {scheduleRoutes} from './schedules.js';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Router, type Request, type Response, type RequestHandler } from 'express';
@@ -64,6 +65,7 @@ export function phase3({ pool, redis, config, ratePrefix = 'tcms:rate:', cachePr
       // Serializes account/membership mutations with all Phase 3 writes. Future writers must use this gate too.
       await db.query("SELECT pg_advisory_xact_lock(hashtext('tcms:authorization'))");
       const p = res.locals.principal as Principal;
+      await db.query("SELECT set_config('tcms.actor_id',$1,true)",[p.id]);
       await current(db, p);
       const result = await work(db, p);
       await db.query('COMMIT');
@@ -100,7 +102,7 @@ export function phase3({ pool, redis, config, ratePrefix = 'tcms:rate:', cachePr
     try {
       res.locals.principal = await decodeToken(req.get('authorization'), config);
       await current(pool, res.locals.principal);
-      const executionWrite=['POST','PUT','PATCH','DELETE'].includes(req.method)&&/^\/(testruns|testexecutions|defects)(\/|$)/.test(req.path);
+      const executionWrite=['POST','PUT','PATCH','DELETE'].includes(req.method)&&/^\/(testruns|testexecutions|defects|schedules)(\/|$)/.test(req.path);
       const analyticsRead=req.method==='GET'&&(req.path==='/analytics'||/^\/testsuites\/[^/]+\/report$/.test(req.path));
       return (req.path === '/testcases' || req.path.startsWith('/testcases/') ? caseLimit : executionWrite ? executionLimit : analyticsRead ? analyticsLimit : generalLimit)(req, res, next);
     } catch (error) { next(error); }
@@ -248,6 +250,7 @@ export function phase3({ pool, redis, config, ratePrefix = 'tcms:rate:', cachePr
   });
   router.use(testManagement({pool,redis,config,ratePrefix,cachePrefix},{scope,transaction,audit}));
   router.use(executionRoutes({pool,redis,config,ratePrefix,cachePrefix},{scope,transaction,audit}));
+  router.use(scheduleRoutes(pool,{scope,transaction,audit}));
   router.use(analyticsRoutes({pool,redis,config,ratePrefix,cachePrefix}));
   return router;
 }

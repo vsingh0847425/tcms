@@ -21,9 +21,12 @@ PostgreSQL is the authoritative store. [Numbered migrations](../backend/migratio
 | defects | Failed-attempt reference, reporter, severity, status and revision |
 | audit_events | Append-only actor/action/target/project/change records and request IDs |
 | idempotency_records | User/operation/key uniqueness, request hash, successful response and expiry |
+| case_versions | Immutable case revision snapshots, actor and restore reason |
+| case_comments | Append-only case discussion and author |
+| run_schedules | UTC occurrences, suite/creator, revision, lifecycle and last run/error |
 | schema_migrations | Migration runner bookkeeping: filename, checksum and application time |
 
-There are 17 domain/support tables plus migration bookkeeping. Foreign keys prevent broken references; composite project keys prevent cross-project suite/tag/run/defect associations. Indexes cover memberships, active project case lists/priority/type/assignee, suite mappings, run dates, attempt dates, defects, audit history and idempotency expiry.
+There are 20 domain/support tables plus migration bookkeeping. Foreign keys prevent broken references; composite project keys prevent cross-project suite/tag/run/defect associations. Indexes cover memberships, active project case lists/priority/type/assignee, suite mappings, run dates, attempt dates, defects, audit history and idempotency expiry.
 
 ## Integrity boundaries
 
@@ -42,3 +45,17 @@ For the native development setup, run `npm run db:migrate`. For an operator envi
 Migration 001 establishes the schema; 002 applies runtime grants; 003 adds captured run titles and immutable item positions, assigning deterministic positions to pre-existing items. No destructive down-migration/reset command is provided.
 
 Use PostgreSQL-native backups and preserve the private uploads directory alongside database backups. Before a migration in deployment, take and verify a restorable backup. Recovery should restore a consistent database/file pair; do not delete database-referenced uploads as part of cleanup. See [deployment instructions](./deployment.md).
+
+## Versioning and scheduling extension
+
+Migration 004 adds three tables (20 domain/support tables plus migration bookkeeping):
+
+| Table | Invariants |
+| --- | --- |
+| case_versions | Primary key `(case_id, revision)`; full JSON definition, actor/time/reason; immutable; runtime SELECT only |
+| case_comments | Case/author FKs, bounded nonblank text, timestamp; immutable; runtime SELECT/INSERT |
+| run_schedules | Same-project suite FK, creator, UTC due time, once/daily/weekly recurrence, active/completed/cancelled/failed state, optimistic revision, last run/error |
+
+A deferred constraint trigger snapshots each case's final committed revision after step/tag writes. A scoped security-definer trigger writes versions; the runtime cannot insert arbitrary snapshots or edit/delete them. Migration creates an honest current baseline for pre-existing cases, not fabricated historical versions. Transactions set actor/restore reason through transaction-local PostgreSQL settings.
+
+The scheduler holds the same authorization advisory lock used by API writes. Creation of a snapshot run, schedule advancement and audit insertion are atomic. Business-rule failure records a failed schedule after rolling back occurrence writes to a savepoint. Infrastructure failure rolls back the whole transaction, leaving the occurrence retryable. Indexes cover due active schedules, project history and paginated comments.

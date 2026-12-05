@@ -37,7 +37,9 @@
     "start:production": "node backend/dist/server.js",
     "release:package": "node scripts/package-release.mjs",
     "release:verify": "node --env-file=.env scripts/verify-release.mjs",
-    "start:local-release": "node --env-file=.env backend/dist/server.js"
+    "start:local-release": "node --env-file=.env backend/dist/server.js",
+    "test:bonus": "node --env-file=.env scripts/test-phase3.mjs --bonus",
+    "test:browser-bonus": "node --env-file=.env scripts/test-phase3.mjs --browser-bonus"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.1.0",

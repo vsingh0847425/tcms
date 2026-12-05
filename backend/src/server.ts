@@ -1,3 +1,4 @@
+import {startScheduler} from './schedules.js';
 import { Pool } from 'pg';
 import { connectableRedis } from './redis.js';
 import { createApp } from './app.js';
@@ -23,11 +24,12 @@ const server = createApp(config.origin, { pool, redis, config,
 }).listen(config.port, '127.0.0.1', () => {
   console.log(`API listening at http://127.0.0.1:${config.port}`);
 });
+const stopScheduler=process.env.NODE_ENV==='test'?async()=>{}:startScheduler(pool);
 let stopping = false;
 async function shutdown() {
   if (stopping) return;
   stopping = true;
-  server.close(async () => { await pool.end(); if (redis.isOpen) await redis.quit(); });
+  server.close(async () => { await stopScheduler(); await pool.end(); if (redis.isOpen) await redis.quit(); });
   setTimeout(() => process.exit(1), 5000).unref();
 }
 process.on('SIGINT', shutdown);

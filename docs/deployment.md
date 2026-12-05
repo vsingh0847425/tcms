@@ -49,3 +49,9 @@ The runtime environment must not contain `DEMO_PASSWORD`, `ALLOW_DEMO_SEED=true`
 - Local Redis caches are disposable; PostgreSQL and referenced upload files are durable data. Redis outage currently returns 503 at the rate limiter rather than bypassing limits.
 
 Public hosting, domain/TLS, storage quota, backup destination, commit identity and GitHub destination are environment-specific choices. They remain pending until supplied and verified; the local release package alone does not satisfy the assignment's public live-demo/repository requirements.
+
+## Native scheduler operation
+
+The API process runs the schedule poller at startup and every 30 seconds (disabled for ordinary `NODE_ENV=test` fixtures). No Docker, cron service or additional worker credential is needed. Apply migration 004 before deploying this API version. Multiple API processes share a PostgreSQL authorization lock; a schedule occurrence and its run commit together. Shutdown waits for current polling work before closing the database pool.
+
+Observe failed schedules in the Schedules page and the safe `Schedule polling failed; pending work will retry.` server message for infrastructure problems. Keep API/PostgreSQL/Redis supervised using the native service templates. Recurrences use UTC intervals, skip accumulated downtime occurrences after one catch-up, and create pending work rather than executing external test automation.

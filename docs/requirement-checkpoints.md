@@ -6,7 +6,7 @@ Audit date: 2026-12-05. Source: the user's re-shared assignment and [preserved b
 
 ## Checkpoint totals
 
-122 checkpoints: **112 PASS, 2 REVIEW, 1 PENDING, 7 OPTIONAL not implemented**. The 112 passing rows include the dark-mode bonus; among 114 mandatory/native-runtime checkpoints, 111 pass and three retain delivery qualifications. Repeated business/technical requirements are intentionally mapped separately; these counts are checklist entries, not automated test counts.
+123 checkpoints: **118 PASS, 2 REVIEW, 1 PENDING, 2 OPTIONAL not implemented**. Five bonus features were promoted to required scope and completed, and a notification checkpoint was added. The passing rows include the dark-mode bonus. Repeated business/technical requirements are intentionally mapped separately; these counts are checklist entries, not automated test counts.
 
 ## Evidence index
 
@@ -134,6 +134,7 @@ Read-only means no project/test-data changes. Personal theme switching, login/lo
 | F15 | Bar pass/fail by priority/type | PASS | Recharts Bar by priority satisfies the requested alternative; N |
 | F16 | Cache frequently used data | PASS | Redis project/suite/analytics entries; A/C/N |
 | F17 | API rate limiting | PASS | Shared Redis-backed express-rate-limit middleware; A/C/E/N |
+| F18 | React-Toastify notifications | PASS | One themed container, transient success/error feedback, persistent form errors; bonus browser checks |
 
 ## Backend cache, rate limits and security
 
@@ -173,7 +174,7 @@ Security checks establish tested defenses, not a claim of immunity or a penetrat
 | L02 | Proper development commit history | REVIEW | Baseline, release and publication commits exist. Earlier development was staged before author/remote became available; a per-feature history from the beginning cannot truthfully be reconstructed. New audit work is a real follow-up commit |
 | L03 | Separate frontend/backend | PASS | [Frontend](../frontend/) and [backend](../backend/) workspaces |
 | L04 | Environment examples | PASS | [Root example](../.env.example), [frontend example](../frontend/.env.example), [production example](../deploy/api.env.example); actual secrets ignored |
-| L05 | Swagger/OpenAPI | PASS | 50 modeled operations, generated frontend types, request validation, locally served Swagger UI; M/R |
+| L05 | Swagger/OpenAPI | PASS | 59 modeled operations, generated frontend types, request validation, locally served Swagger UI; M/R |
 | L06 | Local setup instructions | PASS | Native scripts, README, fresh installation and migration procedure; R |
 | L07 | Schema documentation | PASS | Schema guide, original model, authoritative migrations; D |
 | L08 | Role user guide | PASS | Admin/lead/tester/reader workflows in guide; R |
@@ -183,17 +184,17 @@ Security checks establish tested defenses, not a claim of immunity or a penetrat
 | L12 | Sample project/test cases | PASS | Idempotent opt-in seed: Customer Portal, Release smoke checks, five cases and four roles; R |
 | L13 | Measured cache effectiveness | PASS | Existing measured report: 10k cases/50k attempts; identical payloads; bypass p50 308.89ms vs hit 2.24ms. Service-level synthetic result, not HTTP/UI SLA; N |
 
-## Optional bonuses
+## Requested bonuses and remaining optional features
 
 | ID | Assignment requirement | Status | Checkpoint |
 | --- | --- | --- | --- |
-| O01 | CSV/Excel export | OPTIONAL | Not implemented |
-| O02 | CSV/Excel import | OPTIONAL | Not implemented |
+| O01 | CSV/Excel export | PASS | CSV/XLSX export for project readers, templates and bounded pages; bonus integration/browser checks |
+| O02 | CSV/Excel import | PASS | Atomic manager-only CSV/XLSX create-new imports, row validation, file bounds and replay protection; bonus checks |
 | O03 | Email assignment notifications | OPTIONAL | Not implemented |
-| O04 | Test case versioning | OPTIONAL | Revision conflicts and immutable run snapshots exist; no complete version history/restore UI |
+| O04 | Test case versioning | PASS | Immutable complete case revisions from migration baseline, preview and conflict-safe restore creating a new revision; bonus checks |
 | O05 | CI/CD integration | OPTIONAL | Local repeatable verification scripts exist; no hosted pipeline configuration |
-| O06 | Scheduled runs | OPTIONAL | Not implemented |
-| O07 | Collaborative case comments | OPTIONAL | Execution comments exist; comments on case definitions are not implemented |
+| O06 | Scheduled runs | PASS | Native once/daily/weekly suite scheduling, concurrent-worker safety, permission recheck and cancellation; bonus checks |
+| O07 | Collaborative case comments | PASS | Paginated case discussion with author/timestamp; admin/lead/tester post and readers view; bonus checks |
 | O08 | Dark mode toggle | PASS | Implemented during audit, with context, palette and reload-persistence browser checks |
 
 ## MDD closure and remaining actions
@@ -202,7 +203,7 @@ Security checks establish tested defenses, not a claim of immunity or a penetrat
 2. Audit findings fixed: static theme context, missing execution memo boundary, memoized bulk selection, stale verification statuses. Added browser checks for theme changes/persistence and literal XSS rendering. Models were updated before theme behavior.
 3. MDD is partial code generation, not a claim that every source file is generated: OpenAPI generates frontend types and drives request validation; SQL migrations enforce persistence invariants; UI/services are handwritten against those models.
 4. Coverage means execution coverage, not source-code or requirement coverage. Defect density is per 100 executed cases. These interpretations are recorded in the decisions and shown in the UI.
-5. V04's aspiration to exercise every operation for every role/outsider is broader than the current representative integration suite. The middleware/route policies were inspected and negative cases span each feature, but there is no complete generated 50-operation × role × resource test report. Likewise, browser testing covers Chromium, not all browsers or mobile devices.
+5. V04's aspiration to exercise every operation for every role/outsider is broader than the current representative integration suite. The middleware/route policies were inspected and negative cases span each feature, but there is no complete generated 59-operation × role × resource test report. Likewise, browser testing covers Chromium, not all browsers or mobile devices.
 6. Core local behavior can be accepted with the evidence below. Final assignment delivery remains open for public HTTPS hosting, private reviewer credential handoff and the historical commit-history qualification. Optional bonuses are not silently counted as mandatory failures.
 
 ## Executed verification
@@ -212,13 +213,14 @@ Results for this audit are recorded after execution; historical benchmark result
 | Command / check | Result |
 | --- | --- |
 | `npm run check:services` | PASS: native PostgreSQL runtime connection and Redis PONG |
-| `npm run validate:api` | PASS: 50 operations |
+| `npm run validate:api` | PASS: 59 operations |
 | `npm run typecheck` | PASS: frontend and backend |
 | `npm test` | PASS: 5 foundation/delivery tests |
 | `npm run test:phase3` | PASS: 9 integration tests |
 | `npm run test:phase4` | PASS: 9 integration tests |
 | `npm run test:phase5` | PASS: 9 integration tests |
 | `npm run test:phase6` | PASS: 8 integration tests |
+| `npm run test:bonus` | PASS: 9 integration scenarios for transfer, versions, discussion and scheduling |
 | `npm run build` | PASS: compiled backend and frontend with route/history chunks |
 | `npm run test:browser4` | PASS: 6 workflow groups, including virtual scrolling, bulk actions, role controls and XSS escaping |
 | `npm run test:browser5` | PASS: 5 execution/evidence/history/suite/reader workflow groups |
@@ -228,3 +230,7 @@ Results for this audit are recorded after execution; historical benchmark result
 No credential values are included in this report. Integration/browser fixtures use disposable databases and isolated Redis namespaces rather than changing the normal demo project.
 
 The generated `release/verification.json` records the exact verified archive checksum and time. A final packaging pass includes this completed checkpoint report; rely on the generated evidence for archive identity.
+
+## Promoted bonuses and notifications follow-up
+
+The 2026-12-05 extension implements O01/O02/O04/O06/O07 and React-Toastify. See the [bonus model](./models/bonus-features.md), [bonus validation](./bonus-validation.md) and updated role guide. The original 104-file release record above is historical; current package contents and checksums are in generated release evidence. Only O03 email and O05 hosted CI/CD remain unimplemented optional bonuses.

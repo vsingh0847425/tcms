@@ -1,3 +1,4 @@
+import {toast} from 'react-toastify';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth, useProject, type Project } from '../state';
@@ -11,7 +12,7 @@ function Details({ id }: { id: string }) {
   const { request, canManage } = useAuth(); const { setProject } = useProject();
   const [project, setData] = useState<Project | null>(null); const [members, setMembers] = useState<Member[]>([]);
   const [memberPage, setMemberPage] = useState(1); const [memberTotal, setMemberTotal] = useState(0);
-  const [refresh, setRefresh] = useState(0); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0); const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(''); const [candidates, setCandidates] = useState<Candidate[]>([]); const [candidatePage, setCandidatePage] = useState(1); const [candidateTotal, setCandidateTotal] = useState(0);
   const [audit, setAudit] = useState<Audit[]>([]); const [auditPage, setAuditPage] = useState(1); const [auditTotal, setAuditTotal] = useState(0); const [showAudit, setShowAudit] = useState(false);
   useEffect(() => { setProject(null); return () => setProject(null); }, [setProject]);
@@ -38,15 +39,14 @@ function Details({ id }: { id: string }) {
     return () => abort.abort();
   }, [id, request, showAudit, auditPage, canManage, refresh]);
   async function mutate(path: string, method: string, body?: unknown) {
-    setBusy(true); setError(''); setNotice('');
-    try { await request(path, { method, ...(body ? { body: JSON.stringify(body) } : {}) }); setRefresh(v => v+1); setNotice('Changes saved.'); }
+    setBusy(true); setError(''); try { await request(path, { method, ...(body ? { body: JSON.stringify(body) } : {}) }); setRefresh(v => v+1); toast.success('Changes saved.'); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const data = new FormData(event.currentTarget);
     void mutate(`/projects/${id}`, 'PATCH', { name: data.get('name'), description: data.get('description'), version: data.get('version'), status: data.get('status'), revision: project!.revision });
   }
-  return <><ProjectNav id={id}/><Link to="/projects">← All projects</Link>{error && <p role="alert" className="error">{error}</p>}{notice && <p role="status" className="notice">{notice}</p>}
+  return <><ProjectNav id={id}/><Link to="/projects">← All projects</Link>{error && <p role="alert" className="error">{error}</p>}
     {loading && !project ? <p role="status">Loading project…</p> : project && <>
       <div className="page-heading"><div><h1>{project.name}</h1><p>{project.description || 'No description yet.'}</p></div><span className={`badge ${project.status}`}>{project.status}</span></div>
       {project.status === 'archived' && <p className="notice">This project is archived. Its history remains available; a manager can reactivate it.</p>}

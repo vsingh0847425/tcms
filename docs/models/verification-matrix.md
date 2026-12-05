@@ -53,3 +53,13 @@ Phase 5 evidence: [validation record](../phase-5-validation.md), [API tests](../
 Model-level checks validate OpenAPI references, unique operation IDs, path parameters, schema references, response coverage, role/rate metadata and links. These checks do not prove the API works. SQL execution validation requires a disposable PostgreSQL database; never apply this design model to an existing project database merely to inspect it.
 
 Evidence links above identify the phase suites and browser scripts; the audit records commands rerun against the current source. Do not infer untested scenarios or public delivery from passing local/model checks.
+
+## Promoted bonus requirements
+
+| Check | Model | Implementation | Verification |
+| --- | --- | --- | --- |
+| BON-NOTIFY | [Bonus UI/feedback model](./bonus-features.md) | React-Toastify root container, API feedback and transient notice replacement | [Bonus browser](../../scripts/browser-bonus.mjs): dark success and invalid-time error notifications |
+| O01/O02 | Transfer schemas, eight-column interchange and atomicity | [Transfer codec](../../backend/src/case-transfer.ts), [case APIs](../../backend/src/case-bonuses.ts), lazy transfer page | [Bonus integration](../../backend/test/bonus.integration.ts): CSV/XLSX round trip, injection/size checks, role scope, rollback and replay; browser file uploads/downloads |
+| O04 | Version/restore contract and deferred snapshot model | Migration 004, case bonus routes and collaboration UI | Bonus integration: immutable complete snapshots, actor, conflict-safe restore; browser preview and restore |
+| O06 | Schedule contract and lifecycle | [Native scheduler](../../backend/src/schedules.ts), shared manual/scheduled run snapshot, schedules UI | Bonus integration: multi-worker exactly-once occurrence, recurrence, cancellation and revoked access; browser scheduling/cancel |
+| O07 | Case discussion contract | Append-only scoped comments with author/timestamp | Bonus integration: permissions, pagination and immutability; browser multi-role collaboration |

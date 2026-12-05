@@ -18,7 +18,7 @@ Use POST `/api/auth/login` with email/password, then supply the returned access 
 | Defects | create from failure, list/detail/update | Executors create; tester reporter or manager updates |
 | Analytics | project/run analytics and suite report | All authorized roles |
 
-The contract describes all 50 business/liveness operations, exact schemas, enum values, bounds, required fields, responses and role metadata. Runtime validation rejects unknown request fields/query parameters. Backend project and ownership checks are authoritative.
+The contract describes all 59 business/liveness operations, exact schemas, enum values, bounds, required fields, responses and role metadata. Runtime validation rejects unknown request fields/query parameters. Backend project and ownership checks are authoritative.
 
 ## Client conventions
 
@@ -31,3 +31,19 @@ The contract describes all 50 business/liveness operations, exact schemas, enum 
 - Auth requests share 5/15 minutes/IP; case requests 100/hour/user; execution writes 200/hour/user; analytics 50/hour/user. General authenticated requests have a separate 1,000/hour/user budget. Honor Retry-After rather than retrying in a loop.
 
 Generate frontend types with `npm run generate:api` and validate the contract with `npm run validate:api`. Swagger's online validator is disabled; documentation does not send the schema or tokens to a third-party validator.
+
+## Transfer, versioning, discussion and scheduling
+
+See the [bonus model](./models/bonus-features.md) for semantics and the OpenAPI schemas for exact bounds.
+
+| API | Permission / behavior |
+| --- | --- |
+| `GET /api/testcases/export?projectId=…&format=csv\|xlsx&page=1&template=false` | All project readers; binary attachment, up to 500 cases/page; total/page response headers |
+| `POST /api/testcases/import` | Managers; JSON `{projectId,format,data}` where data is base64 file bytes; required `Idempotency-Key`; atomic create-new import |
+| `GET /api/testcases/{id}/versions` | All project readers; paginated full immutable snapshots |
+| `POST /api/testcases/{id}/versions/{revision}/restore` | Managers; body `{revision,reason}` uses current revision for concurrency; path revision selects history |
+| `GET/POST /api/testcases/{id}/comments` | All can read; admin/lead/tester can post `{body}` |
+| `GET/POST /api/schedules` | All can list by project; managers create `{projectId,suiteId,nextRunAt,recurrence}` |
+| `POST /api/schedules/{id}/cancel` | Managers; body `{revision}` |
+
+Case bonus APIs share the 100/hour case budget. Schedule writes share 200/hour execution budget; reads use the general budget. The internal native scheduler is not a public endpoint and uses database locking/authorization rather than HTTP tokens. Import rejects files above 512 KiB; the ordinary 1 MiB JSON request limit still applies.

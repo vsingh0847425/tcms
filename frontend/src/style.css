@@ -19,3 +19,5 @@
 [data-theme=dark] .recharts-text{fill:#c0cddd}
 [data-theme=dark] .recharts-default-tooltip{background:#1e293b!important;border-color:#64748b!important}
 [data-theme=dark] .recharts-tooltip-label{color:#e5edf8}
+.version-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;font-size:.8rem}.Toastify__toast{font-family:inherit;border-radius:10px}.Toastify__close-button{padding:4px;background:transparent;color:inherit}.Toastify__toast-theme--dark{border:1px solid #475569}
+section.Toastify,[data-theme=dark] section.Toastify{margin:0;padding:0;border:0;border-radius:0;background:transparent}

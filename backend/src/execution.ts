@@ -20,6 +20,20 @@ const runSelect=`r.*,
 const runJson=(r:QueryResultRow)=>({id:r.id,projectId:r.project_id,suiteId:r.suite_id,title:r.title,startedBy:r.started_by,state:r.state,startedAt:r.started_at,completedAt:r.completed_at,total:r.summary.total,completed:r.summary.completed,outcomes:{pass:r.summary.pass,fail:r.summary.fail,blocked:r.summary.blocked,skipped:r.summary.skipped,pending:r.summary.pending},testerProgress:r.tester_progress});
 const itemJson=(i:QueryResultRow)=>({id:i.id,runId:i.run_id,caseId:i.case_id,assigneeId:i.assignee_id,position:i.position,snapshot:i.snapshot,revision:i.revision,status:i.outcome??'pending',latestExecutionId:i.latest_id??null,lastExecutedBy:i.executed_by??null});
 
+export async function createRunSnapshot(db:PoolClient,p:Principal,b:{projectId:string;suiteId?:string;caseId?:string}){
+  let title:string;let where:string;let args:unknown[];let order:string;
+  if(b.suiteId){const s=(await db.query('SELECT * FROM test_suites WHERE id=$1 AND project_id=$2',[b.suiteId,b.projectId])).rows[0];if(!s)fail(404,'NOT_FOUND','Suite not found in this project.');if(s.deleted_at)fail(409,'DELETED','This suite has been deleted.');title=s.name;where='c.project_id=$1 AND c.deleted_at IS NULL AND sc.suite_id=$2';args=[b.projectId,b.suiteId];order='sc.position';}
+  else{const c=(await db.query('SELECT * FROM test_cases WHERE id=$1 AND project_id=$2',[b.caseId,b.projectId])).rows[0];if(!c)fail(404,'NOT_FOUND','Case not found in this project.');if(c.deleted_at)fail(409,'DELETED','This case has been deleted.');title=c.title;where='c.project_id=$1 AND c.id=$2 AND c.deleted_at IS NULL';args=[b.projectId,b.caseId];order='c.id';}
+  const cases=(await db.query(`SELECT c.*,COALESCE((SELECT jsonb_agg(jsonb_build_object('position',s.position,'action',s.action,'expectedResult',s.expected_result) ORDER BY s.position) FROM test_steps s WHERE s.test_case_id=c.id),'[]'::jsonb) AS steps,COALESCE((SELECT jsonb_agg(t.name ORDER BY t.name) FROM test_case_tags ct JOIN tags t ON t.id=ct.tag_id WHERE ct.case_id=c.id),'[]'::jsonb) AS tags FROM test_cases c ${b.suiteId?'JOIN test_suite_cases sc ON sc.case_id=c.id':''} WHERE ${where} ORDER BY ${order}`,args)).rows;
+  if(!cases.length)fail(409,'EMPTY_SUITE','Add cases before starting this suite.');if(cases.length>10000)fail(409,'RUN_LIMIT','A run may contain at most 10,000 cases.');
+  if(cases.some(c=>!c.steps.length||c.steps.some((s:any,n:number)=>s.position!==n+1)))fail(409,'INVALID_DEFINITION','Each case must have contiguous test steps before execution.');
+  const runId=randomUUID();await db.query('INSERT INTO test_runs(id,project_id,suite_id,started_by,title) VALUES($1,$2,$3,$4,$5)',[runId,b.projectId,b.suiteId??null,p.id,title]);
+  const entries=cases.map((c,n)=>({id:randomUUID(),case_id:c.id,assignee_id:c.default_assignee_id,position:n+1,snapshot:{title:c.title,description:c.description,priority:c.priority,type:c.type,preconditions:c.preconditions,postconditions:c.postconditions,steps:c.steps,tags:c.tags,assigneeId:c.default_assignee_id,caseRevision:c.revision}}));
+  await db.query('INSERT INTO test_run_items(id,project_id,run_id,case_id,assignee_id,position,snapshot) SELECT x.id,$1,$2,x.case_id,x.assignee_id,x.position,x.snapshot FROM jsonb_to_recordset($3::jsonb) AS x(id uuid,case_id uuid,assignee_id uuid,position integer,snapshot jsonb)',[b.projectId,runId,JSON.stringify(entries)]);
+  await db.query('UPDATE projects SET analytics_generation=analytics_generation+1 WHERE id=$1',[b.projectId]);
+  return {runId,caseCount:entries.length};
+}
+
 export function executionRoutes({pool,config}:Dependencies,{scope,transaction,audit}:Services){
   const router=Router();
   async function writable(db:PoolClient,p:Principal,id:string){const project=await scope(db,p,id,true);executor(p);if(project.status!=='active')fail(409,'PROJECT_ARCHIVED','Reactivate this project before recording execution data.');}
@@ -40,16 +54,8 @@ export function executionRoutes({pool,config}:Dependencies,{scope,transaction,au
   router.post('/testruns',async(req,res)=>{res.status(201).json(await transaction(req,res,async(db,p)=>{
     const b=req.body;await writable(db,p,b.projectId);
     return retry(db,req,p,'createRun',async()=>{
-      let title:string;let where:string;let args:unknown[];let order:string;
-      if(b.suiteId){const s=(await db.query('SELECT * FROM test_suites WHERE id=$1 AND project_id=$2',[b.suiteId,b.projectId])).rows[0];if(!s)fail(404,'NOT_FOUND','Suite not found in this project.');if(s.deleted_at)fail(409,'DELETED','This suite has been deleted.');title=s.name;where='c.project_id=$1 AND c.deleted_at IS NULL AND sc.suite_id=$2';args=[b.projectId,b.suiteId];order='sc.position';}
-      else{const c=(await db.query('SELECT * FROM test_cases WHERE id=$1 AND project_id=$2',[b.caseId,b.projectId])).rows[0];if(!c)fail(404,'NOT_FOUND','Case not found in this project.');if(c.deleted_at)fail(409,'DELETED','This case has been deleted.');title=c.title;where='c.project_id=$1 AND c.id=$2 AND c.deleted_at IS NULL';args=[b.projectId,b.caseId];order='c.id';}
-      const cases=(await db.query(`SELECT c.*,COALESCE((SELECT jsonb_agg(jsonb_build_object('position',s.position,'action',s.action,'expectedResult',s.expected_result) ORDER BY s.position) FROM test_steps s WHERE s.test_case_id=c.id),'[]'::jsonb) AS steps,COALESCE((SELECT jsonb_agg(t.name ORDER BY t.name) FROM test_case_tags ct JOIN tags t ON t.id=ct.tag_id WHERE ct.case_id=c.id),'[]'::jsonb) AS tags FROM test_cases c ${b.suiteId?'JOIN test_suite_cases sc ON sc.case_id=c.id':''} WHERE ${where} ORDER BY ${order}`,args)).rows;
-      if(!cases.length)fail(409,'EMPTY_SUITE','Add cases before starting this suite.');if(cases.length>10000)fail(409,'RUN_LIMIT','A run may contain at most 10,000 cases.');
-      if(cases.some(c=>!c.steps.length||c.steps.some((s:any,n:number)=>s.position!==n+1)))fail(409,'INVALID_DEFINITION','Each case must have contiguous test steps before execution.');
-      const runId=randomUUID();await db.query('INSERT INTO test_runs(id,project_id,suite_id,started_by,title) VALUES($1,$2,$3,$4,$5)',[runId,b.projectId,b.suiteId??null,p.id,title]);
-      const entries=cases.map((c,n)=>({id:randomUUID(),case_id:c.id,assignee_id:c.default_assignee_id,position:n+1,snapshot:{title:c.title,description:c.description,priority:c.priority,type:c.type,preconditions:c.preconditions,postconditions:c.postconditions,steps:c.steps,tags:c.tags,assigneeId:c.default_assignee_id,caseRevision:c.revision}}));
-      await db.query('INSERT INTO test_run_items(id,project_id,run_id,case_id,assignee_id,position,snapshot) SELECT x.id,$1,$2,x.case_id,x.assignee_id,x.position,x.snapshot FROM jsonb_to_recordset($3::jsonb) AS x(id uuid,case_id uuid,assignee_id uuid,position integer,snapshot jsonb)',[b.projectId,runId,JSON.stringify(entries)]);
-      await bump(db,b.projectId);await audit(db,res,'run.create','test_run',runId,b.projectId,{caseCount:entries.length});return getRun(db,runId);
+      const {runId,caseCount}=await createRunSnapshot(db,p,b);
+      await audit(db,res,'run.create','test_run',runId,b.projectId,{caseCount});return getRun(db,runId);
     });
   }));});
   router.get('/testruns',async(req,res)=>{const projectId=String(req.query.projectId);await scope(pool,res.locals.principal,projectId);const args:unknown[]=[projectId];let where='r.project_id=$1';if(req.query.suiteId){const s=(await pool.query('SELECT project_id FROM test_suites WHERE id=$1',[req.query.suiteId])).rows[0];if(!s||s.project_id!==projectId)fail(404,'NOT_FOUND','Suite not found in this project.');args.push(req.query.suiteId);where+=' AND r.suite_id=$2';}res.json(await paginate(req,'test_runs r',where,args,runSelect,'r.started_at DESC,r.id',runJson));});
