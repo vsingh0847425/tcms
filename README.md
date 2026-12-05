@@ -2,7 +2,7 @@
 
 A Model Driven Development assignment using React, Express, PostgreSQL and Redis. Native development only: no Docker is required.
 
-Current implementation: all 50 modeled API operations, dashboards and required local workflows are implemented. **Phase 7 release preparation** adds Swagger UI, clean source packaging and native deployment templates. See the [user guide](./docs/user-guide.md), [release verification procedure](./docs/phase-7-release.md), [submission checklist](./docs/submission-checklist.md) and [measured caching report](./docs/performance-report.md). The configured GitHub destination is [vsingh0847425/tcms](https://github.com/vsingh0847425/tcms); publication awaits working SSH authentication. The public HTTPS demo still needs hosting/domain and operator details.
+Current implementation: all 50 modeled API operations, dashboards and required local workflows are implemented. **Phase 7 release preparation** adds Swagger UI, clean source packaging and native deployment templates. See the [user guide](./docs/user-guide.md), [release verification procedure](./docs/phase-7-release.md), [submission checklist](./docs/submission-checklist.md) and [measured caching report](./docs/performance-report.md). The source is published on the `main` branch of [vsingh0847425/tcms](https://github.com/vsingh0847425/tcms). The public HTTPS demo still needs hosting/domain and operator details.
 
 ## Local startup
 

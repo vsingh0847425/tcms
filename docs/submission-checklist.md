@@ -15,7 +15,7 @@
 | Source release | `npm run release:package`; archive/checksums/manifest exclude secrets and local data |
 | Fresh release verification | Clean installation/build/migration/seed/production-browser checks passed; generated evidence tied to the archive checksum |
 | Git history | Application baseline and native release preparation committed locally as Vishal Singh; no fabricated earlier history |
-| GitHub repository | `git@github.com:vsingh0847425/tcms.git` configured; remote check blocked by SSH `Permission denied (publickey)`, publication unverified |
+| GitHub repository | [vsingh0847425/tcms](https://github.com/vsingh0847425/tcms) published on `main` via SSH; SHA-256 history preserves source contents and commit metadata |
 | Live HTTPS demo | Hosting/domain/operator access not yet supplied; deployment templates prepared |
 
-The source archive is a reviewable delivery alternative while publication is pending; it is not presented as an already-published GitHub repository. Commit history must reflect actual work from initialization onward, without backdating or reconstructing fictitious earlier commits. Optional bonuses are not required for core completion.
+The source archive remains a separately verified release snapshot; current publication status is recorded in this repository. Commit history must reflect actual work from initialization onward, without backdating or reconstructing fictitious earlier commits. Optional bonuses are not required for core completion.
