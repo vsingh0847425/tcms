@@ -44,6 +44,8 @@ Correct the fail to pass on the same day: attempts remain immutable, latest summ
 
 ## Model validation and implementation evidence
 
+Phase 7 local delivery evidence: [release procedure](../phase-7-release.md), [API/schema/deployment guides](../submission-checklist.md) and generated `release/verification.json` address clean source installation, migration/seed repeatability, compiled serving and four-role browser checks for V01/V26/V27. GitHub publication and a public HTTPS deployment remain explicitly unverified and pending destination/author information.
+
 Phase 6 evidence: [analytics validation](../phase-6-validation.md), [API scenarios](../../backend/test/phase6.integration.ts), [browser checks](../../scripts/browser-phase6.mjs) and the [measured benchmark](../performance-report.md) cover V19/V20 metrics and chart behavior, analytics-cache portions of V21, analytics-budget portions of V22 and V24's reproducible comparison. The report distinguishes measured service latency from end-to-end or deployment performance. Release documentation/fresh deployment verification remain Phase 7 work.
 
 Phase 5 evidence: [validation record](../phase-5-validation.md), [API tests](../../backend/test/phase5.integration.ts) and [browser checks](../../scripts/browser-phase5.mjs) exercise V12–V18 execution/evidence/defect behaviors, replay and revision concurrency, execution-limit portions of V22 and lazy history portions of V23. Upload checks cover supported formats, content/type mismatch, private permissions, active PDFs, size/count bounds, cross-project downloads and rollback/reconciliation. Analytics metric/chart checks remain for Phase 6.

@@ -18,6 +18,7 @@ try {
   process.exit(1);
 }
 const server = createApp(config.origin, { pool, redis, config,
+  ratePrefix:`${config.cacheNamespace}:rate:`,cachePrefix:config.cacheNamespace,
   ...(process.env.NODE_ENV === 'test' && process.env.TEST_DATABASE_NAME ? {ratePrefix: `${process.env.TEST_DATABASE_NAME}:rate:`,cachePrefix: process.env.TEST_DATABASE_NAME} : {}),
 }).listen(config.port, '127.0.0.1', () => {
   console.log(`API listening at http://127.0.0.1:${config.port}`);

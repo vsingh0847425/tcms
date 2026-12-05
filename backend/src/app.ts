@@ -5,17 +5,21 @@ import helmet from 'helmet';
 import type { ErrorRequestHandler } from 'express';
 import { phase3, type Dependencies } from './phase3.js';
 import { ApiError } from './security.js';
+import {mountDocumentation,mountFrontend} from './delivery.js';
 
 export function createApp(origin: string, dependencies?: Dependencies) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.set('trust proxy',dependencies?.config.trustProxy?'loopback':false);
+  app.use(helmet({contentSecurityPolicy:{directives:{upgradeInsecureRequests:null}}}));
   app.use(cors({ origin, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
   app.use((_req, res, next) => { res.locals.requestId = randomUUID(); res.setHeader('X-Request-Id', res.locals.requestId); next(); });
   app.use(express.json({ limit: '1mb' }));
   // Liveness is deliberately independent of database/cache health.
   app.get('/api/health', (_req, res) => { res.json({ status: 'ok' }); });
+  mountDocumentation(app);
   if (dependencies) app.use('/api', phase3(dependencies));
+  if(dependencies?.config.serveFrontend)mountFrontend(app);
   app.use((_req, res) => { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found', details: [], requestId: res.locals.requestId } }); });
   const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof ApiError) {

@@ -27,7 +27,7 @@ try {
       await db.query('INSERT INTO test_suite_cases(project_id,suite_id,case_id,position) VALUES($1,$2,$3,$4)', [id(100),id(200),id(300+i),i+1]);
     }
     await db.query('INSERT INTO audit_events(id,project_id,actor_id,action,target_type,target_id,request_id) VALUES($1,$2,$3,$4,$5,$6,$7)', [id(500),id(100),id(1),'demo.seed','project',id(100),'demo-seed']);
-    console.log('Seeded 4 role accounts, 1 project, 1 suite, 5 cases. Password remains in local .env.');
+    console.log('Seeded 4 role accounts, 1 project, 1 suite, 5 cases. Password comes from DEMO_PASSWORD and is not printed.');
   }
   await db.query('COMMIT');
 } catch (err) { await db.query('ROLLBACK'); throw err; }

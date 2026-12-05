@@ -1,0 +1,25 @@
+[Unit]
+Description=Test Case Management API and frontend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tcms
+Group=tcms
+WorkingDirectory=/opt/tcms/current
+EnvironmentFile=/etc/tcms/api.env
+# Adjust this absolute path to the verified native Node.js 24 installation.
+ExecStart=/usr/local/bin/node backend/dist/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tcms/uploads
+
+[Install]
+WantedBy=multi-user.target

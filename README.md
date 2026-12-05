@@ -2,7 +2,7 @@
 
 A Model Driven Development assignment using React, Express, PostgreSQL and Redis. Native development only: no Docker is required.
 
-Current implementation: **Phase 6 analytics and performance**. All 50 modeled API operations are implemented, including authentication, project/team management, authoring, execution/evidence/defects, and project/suite/run analytics. The dashboard has pie/line/bar charts, labeled metrics and UTC filters. See the [user guide](./docs/user-guide.md), [Phase 6 validation](./docs/phase-6-validation.md) and [measured caching report](./docs/performance-report.md). Final release/deployment preparation remains Phase 7.
+Current implementation: all 50 modeled API operations, dashboards and required local workflows are implemented. **Phase 7 release preparation** adds Swagger UI, clean source packaging and native deployment templates. See the [user guide](./docs/user-guide.md), [release verification procedure](./docs/phase-7-release.md), [submission checklist](./docs/submission-checklist.md) and [measured caching report](./docs/performance-report.md). The configured GitHub destination is [vsingh0847425/tcms](https://github.com/vsingh0847425/tcms); publication awaits working SSH authentication. The public HTTPS demo still needs hosting/domain and operator details.
 
 ## Local startup
 
@@ -20,6 +20,8 @@ npm run dev
 ```
 
 Open [the frontend](http://127.0.0.1:5173). The backend listens at [the health endpoint](http://127.0.0.1:3000/api/health). Keep the dev command running. A VS Code development task is provided when task setup is available.
+
+Interactive [Swagger UI](http://127.0.0.1:3000/api-docs) and the [OpenAPI document](http://127.0.0.1:3000/openapi.json) are served by the backend. See the [API guide](./docs/api-guide.md) and [database schema guide](./docs/database-schema.md).
 
 Native PostgreSQL uses port **55432**, Redis **56379**. Neither service uses the default system ports. `PG_BIN` can override `/usr/lib/postgresql/18/bin`. The service command creates a new project-owned database cluster, private socket directory and generated local credentials. It preserves an existing `.env`; for an externally managed database, configure from [.env.example](./.env.example) and create the `tcms_owner`/`tcms_app` roles separately.
 
@@ -65,6 +67,17 @@ The browser test reads local demo credentials without printing them, signs in/ou
 `test:browser5` uses the same isolation mechanism plus private temporary upload storage to verify execution, attachments, defects and read-only access. Both test runners preserve normal project data and files. Apply new migrations with `npm run db:migrate` after updates. Run `npm run uploads:reconcile` when needed to remove unreferenced attachment files older than one hour; it preserves referenced and recently created files.
 
 `test:browser6` verifies dashboard metrics, three chart types, filters and scoped reports against a known isolated fixture. `npm run benchmark:analytics` creates a disposable 10,000-case/50,000-attempt dataset and writes measured results to [performance-report.md](./docs/performance-report.md) and [performance-report.json](./docs/performance-report.json). Run it separately from other checks for a cleaner measurement; it does not bypass any public HTTP rate limit.
+
+## Release and deployment
+
+```bash
+npm run release:package
+npm run release:verify
+```
+
+These commands create a secret-free source archive and verify it from a clean extraction with a disposable database and compiled production-mode server. The verifier needs native services, the installed test browser and port 3003 available. Read [deployment.md](./docs/deployment.md) before configuring a host. `.npmrc` disables dependency lifecycle scripts; the clean verifier checks the pinned build with that policy.
+
+For a local compiled preview after stopping the development task, run `SERVE_FRONTEND=true npm run start:local-release`. For a supervised deployment with environment variables already injected, use `npm run start:production`. Do not put the migration-owner credential in the runtime service environment.
 
 ## Demo seed
 
