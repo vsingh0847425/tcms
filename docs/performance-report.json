@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-05T06:38:30.286Z",
+  "scope": "Analytics service wall time including pool wait, snapshot authorization, aggregation/cache and commit; excludes HTTP, JWT middleware, rate limiter and browser rendering",
+  "workload": {
+    "projects": 1,
+    "cases": 10000,
+    "runs": 5,
+    "runItems": 50000,
+    "executionAttempts": 50000,
+    "defects": 500,
+    "testers": 16,
+    "query": "All-time project analytics",
+    "samplesPerScenario": 24,
+    "concurrency": 4,
+    "warmupsPerMode": 3,
+    "notes": "Redis-cold uses a fresh namespace per request. PostgreSQL buffers are warm in all scenarios. Synthetic repeated-query workload, not a production capacity/SLA claim."
+  },
+  "environment": {
+    "node": "v24.23.0",
+    "postgres": "18.6 (Ubuntu 18.6-0ubuntu0.26.04.1)",
+    "redis": "8.4.0",
+    "platform": "linux",
+    "release": "7.0.0-44-generic",
+    "architecture": "x64",
+    "cpu": "Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz",
+    "logicalCPUs": 8,
+    "totalMemoryGiB": 18.766559600830078
+  },
+  "sourceSha256": "b039ce8e437b4bf90e6fb618ca028b7f2877207846ff52a54a63409ef0b1bd1c",
+  "responseSha256": "f3a0635c04159eb61646b9e22b9f4677d52016c31d77adbb00cd7693e5e2169c",
+  "scenarios": [
+    {
+      "mode": "bypass",
+      "samples": 24,
+      "concurrency": 4,
+      "p50Ms": 308.89197799999965,
+      "p95Ms": 395.9989150000001,
+      "elapsedMs": 1974.8242219999993,
+      "operationsPerSecond": 12.152980367890185,
+      "cacheHits": 0,
+      "cacheHitRate": null,
+      "sqlStatements": 120,
+      "aggregateQueries": 24,
+      "payloadsIdentical": true
+    },
+    {
+      "mode": "miss",
+      "samples": 24,
+      "concurrency": 4,
+      "p50Ms": 315.8816860000006,
+      "p95Ms": 437.056446999999,
+      "elapsedMs": 2055.4906929999997,
+      "operationsPerSecond": 11.676044110407462,
+      "cacheHits": 0,
+      "cacheHitRate": 0,
+      "sqlStatements": 120,
+      "aggregateQueries": 24,
+      "payloadsIdentical": true
+    },
+    {
+      "mode": "hit",
+      "samples": 24,
+      "concurrency": 4,
+      "p50Ms": 2.2431030000007013,
+      "p95Ms": 3.44669199999953,
+      "elapsedMs": 15.052679000000353,
+      "operationsPerSecond": 1594.4005714862742,
+      "cacheHits": 24,
+      "cacheHitRate": 1,
+      "sqlStatements": 96,
+      "aggregateQueries": 0,
+      "payloadsIdentical": true
+    }
+  ],
+  "invalidationVerified": true,
+  "queryPlan": {
+    "planningMs": 1.622,
+    "executionMs": 369.766,
+    "sharedHitBlocks": 4057,
+    "sharedReadBlocks": 0
+  }
+}

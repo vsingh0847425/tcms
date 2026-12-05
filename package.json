@@ -1,0 +1,47 @@
+{
+  "name": "test-case-management-system",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=24.23.0 <25"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run generate:api && npm run build --workspaces",
+    "typecheck": "npm run generate:api && npm run typecheck --workspaces",
+    "validate:api": "node scripts/validate-api.mjs",
+    "generate:api": "openapi-typescript docs/models/openapi.json -o frontend/src/api/generated.d.ts",
+    "db:migrate": "node --env-file=.env scripts/migrate.mjs",
+    "db:seed": "node --env-file=.env scripts/seed.mjs",
+    "check:services": "node --env-file=.env scripts/check-services.mjs",
+    "test:db": "node --env-file=.env scripts/test-database.mjs",
+    "test": "npm run test -w backend",
+    "services:start": "bash scripts/native-services.sh start",
+    "services:stop": "bash scripts/native-services.sh stop",
+    "test:phase3": "node --env-file=.env scripts/test-phase3.mjs",
+    "test:browser": "node --env-file=.env scripts/browser-phase3.mjs",
+    "browser:install": "PLAYWRIGHT_BROWSERS_PATH=.local/playwright playwright-core install chromium --only-shell",
+    "test:phase4": "node --env-file=.env scripts/test-phase3.mjs --phase4",
+    "test:browser4": "node --env-file=.env scripts/test-phase3.mjs --browser4",
+    "test:phase5": "node --env-file=.env scripts/test-phase3.mjs --phase5",
+    "test:browser5": "node --env-file=.env scripts/test-phase3.mjs --browser5",
+    "uploads:reconcile": "node --env-file=.env --import tsx scripts/reconcile-uploads.mjs",
+    "test:phase6": "node --env-file=.env scripts/test-phase3.mjs --phase6",
+    "benchmark:analytics": "node --env-file=.env scripts/test-phase3.mjs --benchmark",
+    "test:browser6": "node --env-file=.env scripts/test-phase3.mjs --browser6"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "13.1.0",
+    "@types/node": "26.6.11",
+    "concurrently": "10.1.0",
+    "openapi-typescript": "7.13.0",
+    "playwright-core": "1.65.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

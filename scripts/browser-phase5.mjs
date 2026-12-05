@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {readFile} from 'node:fs/promises';
+process.env.PLAYWRIGHT_BROWSERS_PATH??=resolve('.local/playwright');
+const {chromium}=await import('playwright-core');
+if(!process.env.TEST_DATABASE_NAME?.startsWith('tcms_test_'))throw new Error('Use the disposable browser runner');
+const browser=await chromium.launch({headless:true});let page;
+try{
+  const context=await browser.newContext({acceptDownloads:true});page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));let historyReads=0;
+  page.on('request',r=>{if(r.method()==='GET'&&r.url().includes('/api/testexecutions?'))historyReads++;});
+  await page.route('http://127.0.0.1:5173/api/**',route=>route.continue({url:route.request().url().replace(':5173',':3002')}));
+  async function login(role){await page.goto('http://127.0.0.1:5173/login');await page.getByLabel('Email address').fill(`${role}@tcms.demo`);await page.getByLabel('Password',{exact:true}).fill(process.env.DEMO_PASSWORD);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('heading',{name:'Projects',exact:true}).waitFor();await page.getByRole('link',{name:'Customer Portal',exact:true}).click();}
+  async function logout(){await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('heading',{name:'Welcome back'}).waitFor();}
+  const caseTitle='Sign in with valid credentials';
+  await login('tester');await page.getByRole('link',{name:'Test cases',exact:true}).click();await page.getByLabel('Search',{exact:true}).fill(caseTitle);await page.getByRole('button',{name:'Apply filters',exact:true}).click();await page.getByText('1 records',{exact:true}).waitFor();await page.getByRole('link',{name:caseTitle,exact:true}).click();await page.getByRole('button',{name:'Execute case',exact:true}).click();
+  await page.getByRole('heading',{name:'Record result',exact:true}).waitFor();await page.getByLabel('Outcome',{exact:true}).selectOption('fail');await page.getByLabel('Actual result',{exact:true}).fill('Unexpected error after sign-in');await page.getByRole('button',{name:'Save result',exact:true}).click();await page.getByText('1 / 1 recorded · 100%',{exact:true}).waitFor();
+  console.log('Browser passed: tester starts a case and records failure');
+  await page.getByLabel('Comment',{exact:true}).fill('Reproduced in the test environment.');await page.getByRole('button',{name:'Add comment',exact:true}).click();await page.getByText('Reproduced in the test environment.',{exact:true}).waitFor();
+  await page.getByLabel('Evidence file',{exact:true}).setInputFiles({name:'evidence.txt',mimeType:'text/plain',buffer:Buffer.from('Browser execution evidence\n')});await page.getByRole('button',{name:'Upload attachment',exact:true}).click();await page.getByRole('button',{name:'Download evidence.txt',exact:true}).waitFor();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download evidence.txt',exact:true}).click()]);assert.equal((await readFile(await download.path())).toString(),'Browser execution evidence\n');
+  await page.getByLabel('Defect title',{exact:true}).fill('Sign-in error');await page.getByLabel('Defect description',{exact:true}).fill('Steps and evidence are attached to the failed run.');await page.getByRole('button',{name:'Create defect',exact:true}).click();await page.getByText('Defect created.',{exact:true}).waitFor();
+  await page.getByRole('link',{name:'Defects',exact:true}).click();await page.getByRole('button',{name:'Sign-in error',exact:true}).click();await page.getByLabel('Status',{exact:true}).selectOption('resolved');await page.getByRole('button',{name:'Save defect',exact:true}).click();await page.getByRole('cell',{name:'resolved',exact:true}).waitFor();
+  console.log('Browser passed: comments, private upload/download, defect creation and resolution');
+  await page.getByRole('link',{name:'Test runs',exact:true}).click();await page.getByRole('link',{name:caseTitle,exact:true}).click();await page.getByRole('heading',{name:'Correct result',exact:true}).waitFor();await page.getByLabel('Outcome',{exact:true}).selectOption('pass');await page.getByLabel('Actual result',{exact:true}).fill('Evidence reviewed; sign-in succeeded');await page.getByLabel('Correction reason',{exact:true}).fill('The first observation used an expired session');await page.getByRole('button',{name:'Save result',exact:true}).click();await page.getByText('pass: 1',{exact:true}).waitFor();assert.equal(historyReads,0);
+  await page.getByRole('button',{name:'View execution history',exact:true}).click();await page.getByText('The first observation used an expired session',{exact:false}).waitFor();assert.ok(historyReads>0);await logout();
+  console.log('Browser passed: correction preserves attempts and history loads on demand');
+  await login('test-lead');await page.getByRole('link',{name:'Test suites',exact:true}).click();await page.getByRole('link',{name:'Release smoke checks',exact:true}).click();await page.getByRole('button',{name:'Execute suite',exact:true}).click();await page.getByRole('heading',{name:'Progress by tester',exact:true}).waitFor();
+  await page.getByLabel('Assigned tester',{exact:true}).selectOption({label:'Demo test-lead'});await page.getByRole('button',{name:'Save run assignment',exact:true}).click();await page.getByText('Demo test-lead: 0 / 1 recorded',{exact:true}).waitFor();
+  const outcomes=['pass','fail','blocked','skipped','pass'];for(let i=0;i<5;i++){await page.locator('.run-choice').nth(i).click();await page.getByRole('heading',{name:'Record result',exact:true}).waitFor();await page.getByLabel('Outcome',{exact:true}).selectOption(outcomes[i]);await page.getByRole('button',{name:'Save result',exact:true}).click();await page.getByText(`${i+1} / 5 recorded · ${(i+1)*20}%`,{exact:true}).waitFor();}
+  await page.getByText('blocked: 1',{exact:true}).waitFor();await page.getByText('skipped: 1',{exact:true}).waitFor();await logout();
+  console.log('Browser passed: full suite execution, all outcomes and tester progress');
+  await login('read-only');await page.getByRole('link',{name:'Test runs',exact:true}).click();await page.getByRole('link',{name:caseTitle,exact:true}).click();await page.getByRole('button',{name:'Download evidence.txt',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Save result',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Upload attachment',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Add comment',exact:true}).count(),0);
+  const [readerDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download evidence.txt',exact:true}).click()]);assert.equal((await readFile(await readerDownload.path())).toString(),'Browser execution evidence\n');
+  await page.getByRole('link',{name:'Defects',exact:true}).click();await page.getByRole('button',{name:'Sign-in error',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Save defect',exact:true}).count(),0);await logout();assert.deepEqual(errors,[]);
+  console.log('Browser passed: read-only history/evidence/defects without mutation controls');
+  await context.close();
+}catch(error){if(page){await page.screenshot({path:'.local/phase5-browser-failure.png',fullPage:true});console.error('Browser failure at',page.url());}throw error;}finally{await browser.close();}
