@@ -1,3 +1,4 @@
+import {report} from './observability.js';
 import {caseBonuses} from './case-bonuses.js';
 import { randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
@@ -136,8 +137,8 @@ export function testManagement({pool,redis,cachePrefix='tcms'}: Dependencies, {s
       await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
       const project=await scope(db,res.locals.principal,String(req.query.projectId));const {page,pageSize}=paging(req);
       const key=`${cachePrefix}:suites:v1:${project.id}:${project.suites_generation}:${page}:${pageSize}`;let result;
-      try{const cached=await redis.get(key);if(cached) result=JSON.parse(cached);}catch{/* cache fallback */}
-      if(!result){const count=await db.query('SELECT count(*)::int AS total FROM test_suites WHERE project_id=$1 AND deleted_at IS NULL',[project.id]);const rows=await db.query(`SELECT ${suiteSelect} FROM test_suites s WHERE s.project_id=$1 AND s.deleted_at IS NULL ORDER BY s.created_at DESC,s.id LIMIT $2 OFFSET $3`,[project.id,pageSize,(page-1)*pageSize]);result={items:rows.rows.map(asSuite),page,pageSize,total:count.rows[0].total};try{await redis.set(key,JSON.stringify(result),{EX:1800});}catch{/* cache fallback */}}
+      try{const cached=await redis.get(key);if(cached) result=JSON.parse(cached);}catch(error){report('cache.failed','suites',error,res.locals.requestId);}
+      if(!result){const count=await db.query('SELECT count(*)::int AS total FROM test_suites WHERE project_id=$1 AND deleted_at IS NULL',[project.id]);const rows=await db.query(`SELECT ${suiteSelect} FROM test_suites s WHERE s.project_id=$1 AND s.deleted_at IS NULL ORDER BY s.created_at DESC,s.id LIMIT $2 OFFSET $3`,[project.id,pageSize,(page-1)*pageSize]);result={items:rows.rows.map(asSuite),page,pageSize,total:count.rows[0].total};try{await redis.set(key,JSON.stringify(result),{EX:1800});}catch(error){report('cache.failed','suites',error,res.locals.requestId);}}
       await db.query('COMMIT');res.json(result);
     }catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}
   });

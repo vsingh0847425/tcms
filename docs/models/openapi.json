@@ -4454,6 +4454,64 @@
           }
         }
       }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "readiness",
+        "summary": "Dependency readiness",
+        "description": "Public, coalesced check of PostgreSQL SELECT and isolated Redis rate-store Lua writes. Does not consume application rate limits. Liveness remains /health.",
+        "security": [],
+        "x-roles": [
+          "public"
+        ],
+        "x-rate-limit": "none",
+        "responses": {
+          "200": {
+            "description": "Ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependencies unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

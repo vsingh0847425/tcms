@@ -1,3 +1,4 @@
+import {readiness} from './readiness.js';
 import { randomUUID } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
@@ -17,6 +18,7 @@ export function createApp(origin: string, dependencies?: Dependencies) {
   app.use(express.json({ limit: '1mb' }));
   // Liveness is deliberately independent of database/cache health.
   app.get('/api/health', (_req, res) => { res.json({ status: 'ok' }); });
+  if(dependencies){const probe=readiness(dependencies);app.get('/api/ready',async(_req,res)=>{const ready=await probe(res.locals.requestId);res.setHeader('Cache-Control','no-store');res.status(ready?200:503).json({status:ready?'ready':'unavailable'});});}
   mountDocumentation(app);
   if (dependencies) app.use('/api', phase3(dependencies));
   if(dependencies?.config.serveFrontend)mountFrontend(app);

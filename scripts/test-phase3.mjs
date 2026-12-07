@@ -27,7 +27,7 @@ try {
   const browser6=process.argv.includes('--browser6');
   const benchmark=process.argv.includes('--benchmark');
   const browserTest=process.argv.includes('--browser4')||browser5||browser6||browserBonus;
-  const testFile = process.argv.includes('--bonus') ? 'test/bonus.integration.ts' : process.argv.includes('--phase6') ? 'test/phase6.integration.ts' : process.argv.includes('--phase5') ? 'test/phase5.integration.ts' : process.argv.includes('--phase4') ? 'test/phase4.integration.ts' : 'test/phase3.integration.ts';
+  const testFile = process.argv.includes('--redis-recovery') ? 'test/redis-recovery.integration.ts' : process.argv.includes('--bonus') ? 'test/bonus.integration.ts' : process.argv.includes('--phase6') ? 'test/phase6.integration.ts' : process.argv.includes('--phase5') ? 'test/phase5.integration.ts' : process.argv.includes('--phase4') ? 'test/phase4.integration.ts' : 'test/phase3.integration.ts';
   for (const [args, cwd] of [[['scripts/migrate.mjs'], process.cwd()], ...((browserTest||benchmark)?[]:[[['--import', 'tsx', '--test', testFile], resolve('backend')]])]) {
     const result = spawnSync(process.execPath, args, { env, cwd, stdio: 'inherit' });
     if (result.status !== 0) { process.exitCode = 1; break; }

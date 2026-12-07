@@ -1,3 +1,4 @@
+import {report} from './observability.js';
 import {Router} from 'express';
 import {createHash} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
@@ -58,7 +59,7 @@ SELECT
  NULLIF((SELECT count(DISTINCT case_id) FROM attempts WHERE outcome IN ('pass','fail','blocked')),0) AS density
 `;
 
-export type AnalyticsOptions={projectId?:string;runId?:string;suiteId?:string;from?:string;to?:string};
+export type AnalyticsOptions={requestId?:string;projectId?:string;runId?:string;suiteId?:string;from?:string;to?:string};
 type AnalyticsDependencies=Pick<Dependencies,'pool'|'cachePrefix'>&{redis:Pick<Dependencies['redis'],'get'|'set'>};
 const rate=(value:number,total:number)=>total?value/total*100:null;
 function date(value:string|undefined){if(!value)return null;const parsed=new Date(value);if(!Number.isFinite(parsed.getTime()))throw new ApiError(400,'INVALID_DATE','Use a valid date-time.');return parsed.toISOString();}
@@ -84,21 +85,21 @@ export async function calculateAnalytics({pool,redis,cachePrefix='tcms'}:Analyti
   const hash=createHash('sha256').update(JSON.stringify([scope,scopeId,from,to])).digest('hex');
   const key=`${cachePrefix}:analytics:v1:${project.id}:${project.analytics_generation}:${hash}`;
   let payload:any;
-  if(useCache){state='MISS';try{const cached=await redis.get(key);if(cached){payload=JSON.parse(cached);state='HIT';}}catch{state='UNAVAILABLE';}}
+  if(useCache){state='MISS';try{const cached=await redis.get(key);if(cached){payload=JSON.parse(cached);state='HIT';}}catch(error){state='UNAVAILABLE';report('cache.failed','analytics',error,options.requestId);}}
   if(!payload){
    aggregateQueries++;const data=(await query(ANALYTICS_SQL,[project.id,scope,scopeId,from,to])).rows[0];const s=data.summary;
    payload={projectId:project.id,scope,scopeId,from,to,timezone:'UTC',populationLabel:scope==='run'?'Fixed run-item snapshot':scope==='suite'?'Current non-deleted suite cases; attempts from runs of this suite':'Current non-deleted project cases',summary:s,
     completionRate:rate(s.total-s.pending,s.total),coverageRate:rate(s.pass+s.fail+s.blocked,s.total),passRate:rate(s.pass,s.pass+s.fail),failRate:rate(s.fail,s.pass+s.fail),
     defectsPer100ExecutedCases:data.density,trends:data.trends,priorities:data.priorities,testerProgress:data.tester_progress,
     definitions:{coverage:'Latest pass/fail/blocked cases or items divided by the eligible population; skipped is excluded.',passRate:'Latest pass results divided by pass + fail results; empty denominator is N/A.',density:'Distinct defects linked to failed attempts in this period per 100 distinct cases attempted with pass/fail/blocked in this period. Corrections do not erase defect links.',trend:'Last outcome per run item per UTC day. Only days with attempts are shown; daily pass/fail rates use pass + fail.',progress:'All scoped run items grouped by their assigned tester. Completed means an attempt exists within the selected period. Date filters apply to attempts, not run creation; this population differs from the unique-case summary.'}};
-   if(useCache)try{await redis.set(key,JSON.stringify(payload),{EX:900});}catch{state='UNAVAILABLE';}
+   if(useCache)try{await redis.set(key,JSON.stringify(payload),{EX:900});}catch(error){state='UNAVAILABLE';report('cache.failed','analytics',error,options.requestId);}
   }
   await query('COMMIT');return {payload,cache:state,queries,aggregateQueries,durationMs:performance.now()-start};
  }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
 }
 
 export function analyticsRoutes(dependencies:Dependencies){const router=Router();
- const handler=(suite:boolean)=>async(req:any,res:any)=>{const result=await calculateAnalytics(dependencies,res.locals.principal,suite?{suiteId:req.params.id,from:req.query.from,to:req.query.to}:{projectId:req.query.projectId,runId:req.query.runId,from:req.query.from,to:req.query.to});
+ const handler=(suite:boolean)=>async(req:any,res:any)=>{const result=await calculateAnalytics(dependencies,res.locals.principal,suite?{requestId:res.locals.requestId,suiteId:req.params.id,from:req.query.from,to:req.query.to}:{requestId:res.locals.requestId,projectId:req.query.projectId,runId:req.query.runId,from:req.query.from,to:req.query.to});
   res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Analytics-Cache',result.cache);res.setHeader('X-Analytics-Queries',String(result.queries));res.setHeader('Server-Timing',`analytics;dur=${result.durationMs.toFixed(2)}`);res.json(result.payload);
  };
  router.get('/analytics',handler(false));router.get('/testsuites/:id/report',handler(true));return router;

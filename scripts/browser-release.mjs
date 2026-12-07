@@ -7,8 +7,8 @@ try{
  const context=await browser.newContext();const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`${base}/api-docs`);await page.getByRole('heading',{name:'Test Case Management API',exact:false}).waitFor();
  if(await page.locator('.opblock').count()===0)await page.locator('.opblock-tag').first().click();
- await page.locator('.opblock').last().waitFor();assert.equal(await page.locator('.opblock').count(),59);
- console.log('Release browser: locally served Swagger UI rendered all 59 operations');
+ await page.locator('.opblock').last().waitFor();assert.equal(await page.locator('.opblock').count(),60);
+ console.log('Release browser: locally served Swagger UI rendered all 60 operations');
  for(const role of ['admin','test-lead','tester','read-only']){
   await page.goto(`${base}/projects`);await page.getByRole('heading',{name:'Welcome back'}).waitFor();await page.getByLabel('Email address').fill(`${role}@tcms.demo`);await page.getByLabel('Password',{exact:true}).fill(process.env.DEMO_PASSWORD);
   const login=page.waitForResponse(r=>r.url()===`${base}/api/auth/login`&&r.request().method()==='POST');await page.getByRole('button',{name:'Sign in',exact:true}).click();const session=await (await login).json();assert.ok(session.accessToken);

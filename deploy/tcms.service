@@ -2,6 +2,8 @@
 Description=Test Case Management API and frontend
 After=network-online.target
 Wants=network-online.target
+# Keep bounded startup retries eligible during a prolonged dependency outage.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple

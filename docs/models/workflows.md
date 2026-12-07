@@ -167,3 +167,15 @@ sequenceDiagram
 The generation and aggregation share one database snapshot. A concurrent writer may advance the generation while this request completes; this response represents its authorized snapshot, and later requests use the new key. Authorization is never inferred from a cached response. Project metadata TTL is 3,600 seconds; suite list TTL 1,800; analytics TTL 900.
 
 The Redis-backed category rate limiter executes before this cache sequence. If its store is unavailable, return 503 under the working fail-closed policy; cache fallback is reachable when the limiter succeeds but the later cache operation fails, or for uncategorized read paths with a healthy limiter. Do not describe a fully unavailable Redis as transparent for rate-limited endpoints.
+
+## Redis recovery and readiness (2026-12-07)
+
+One Redis client per API process owns all limiter/cache/probe commands. Initial connection has a 10-second total deadline; connection attempts retain a 5-second connect timeout. If startup dependencies fail, the process closes resources and exits nonzero for systemd to retry. HTTP listening starts only after the initial database/Redis checks succeed.
+
+At runtime, an unexpected socket close starts indefinite exponential retries with equal jitter (initial 250–500ms, capped 2.5–5s). Offline commands reject immediately. Pending commands are bounded to 1,000 and commands have a 1.5-second queue/read deadline. A 1-second heartbeat and 5-second socket inactivity timeout recover silent peers as well as explicit disconnects. Uncertain sent commands are not automatically retried as new increments. All rate-limit thresholds, prefixes, key generators and `passOnStoreError: false` remain unchanged.
+
+`rate-limit-redis` 6.0.2 owns Lua reload: `NOSCRIPT` reloads the script and retries; failed initial uploads also remain recoverable. No replacement store/client is created on reconnect. Failed rate-limit commands return the existing `503 RATE_LIMIT_UNAVAILABLE` envelope; cache failures retain the existing authorized database fallback. PostgreSQL generation keys still control cache invalidation. A wholly disconnected Redis blocks rate-limited API requests before cache fallback.
+
+`GET /api/health` retains `{status:"ok"}` liveness. Additive `GET /api/ready` returns 200 `{status:"ready"}` or 503 `{status:"unavailable"}`. Its coalesced, one-second-cached probe checks PostgreSQL SELECT plus isolated Redis limiter scripts/writes under `<cache namespace>:readiness:`; it does not consume user limits or expose dependency details. Redis-not-ready returns 503 immediately. Readiness is a dependency check, not proof of every permission, migration or workflow.
+
+SIGTERM/SIGINT handlers are installed before initialization. Shutdown stops accepting HTTP work, destroys the Redis connection (cancelling future reconnects), drains HTTP and scheduler work, closes PostgreSQL, and exits. A 10-second forced-shutdown ceiling fits within systemd's 15-second stop timeout. No QUIT is queued while reconnecting.

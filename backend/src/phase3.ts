@@ -1,3 +1,4 @@
+import {report} from './observability.js';
 import {scheduleRoutes} from './schedules.js';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -31,16 +32,17 @@ export function phase3({ pool, redis, config, ratePrefix = 'tcms:rate:', cachePr
     ...(authenticated ? { keyGenerator: (_req: Request, res: Response) => (res.locals.principal as Principal).id } : {}),
     store: new RedisStore({ prefix: `${ratePrefix}${name}:`, sendCommand: (...args: string[]) => redis.sendCommand(args) }),
     passOnStoreError: false,
+    logger:{error:error=>report('rate_limit.store_error',name,error),warn:error=>report('rate_limit.warning',name,error)},
     handler: (_req, res) => res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.', details: [], requestId: res.locals.requestId } }),
   });
-  const wrapLimiter = (handler: RequestHandler): RequestHandler => (req, res, next) => {
-    handler(req, res, err => next(err ? new ApiError(503, 'RATE_LIMIT_UNAVAILABLE', 'Request limiting is temporarily unavailable.') : undefined));
+  const wrapLimiter = (name:string,handler: RequestHandler): RequestHandler => (req, res, next) => {
+    handler(req,res,err=>{if(err)report('rate_limit.unavailable',name,err,res.locals.requestId);next(err?new ApiError(503,'RATE_LIMIT_UNAVAILABLE','Request limiting is temporarily unavailable.'):undefined);});
   };
-  const authLimit = wrapLimiter(limiter('auth', 5, 900_000, false));
-  const generalLimit = wrapLimiter(limiter('general', 1000, 3_600_000, true));
-  const caseLimit = wrapLimiter(limiter('testcases', 100, 3_600_000, true));
-  const executionLimit = wrapLimiter(limiter('executions', 200, 3_600_000, true));
-  const analyticsLimit = wrapLimiter(limiter('analytics', 50, 3_600_000, true));
+  const authLimit = wrapLimiter('auth',limiter('auth', 5, 900_000, false));
+  const generalLimit = wrapLimiter('general',limiter('general', 1000, 3_600_000, true));
+  const caseLimit = wrapLimiter('testcases',limiter('testcases', 100, 3_600_000, true));
+  const executionLimit = wrapLimiter('executions',limiter('executions', 200, 3_600_000, true));
+  const analyticsLimit = wrapLimiter('analytics',limiter('analytics', 50, 3_600_000, true));
   const dummyHashPromise = hashPassword(randomUUID());
 
   async function current(db: Pool | PoolClient, p: Principal) {
@@ -191,8 +193,8 @@ export function phase3({ pool, redis, config, ratePrefix = 'tcms:rate:', cachePr
       const p = await scope(db, res.locals.principal, String(req.params.id));
       const key = `${cachePrefix}:metadata:v1:${p.id}:${p.metadata_generation}`;
       let result;
-      try { const cached = await redis.get(key); if (cached) result = JSON.parse(cached); } catch { /* DB fallback */ }
-      if (!result) { result = projectJson(p); try { await redis.set(key, JSON.stringify(result), { EX: 3600 }); } catch { /* DB fallback */ } }
+      try { const cached = await redis.get(key); if (cached) result = JSON.parse(cached); } catch(error){report('cache.failed','project',error,res.locals.requestId);}
+      if (!result) { result = projectJson(p); try { await redis.set(key, JSON.stringify(result), { EX: 3600 }); } catch(error){report('cache.failed','project',error,res.locals.requestId);} }
       await db.query('COMMIT'); res.json(result);
     } catch (error) { await db.query('ROLLBACK'); throw error; } finally { db.release(); }
   });

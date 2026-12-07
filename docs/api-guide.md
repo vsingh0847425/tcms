@@ -18,7 +18,7 @@ Use POST `/api/auth/login` with email/password, then supply the returned access 
 | Defects | create from failure, list/detail/update | Executors create; tester reporter or manager updates |
 | Analytics | project/run analytics and suite report | All authorized roles |
 
-The contract describes all 59 business/liveness operations, exact schemas, enum values, bounds, required fields, responses and role metadata. Runtime validation rejects unknown request fields/query parameters. Backend project and ownership checks are authoritative.
+The contract describes all 60 business/liveness/readiness operations, exact schemas, enum values, bounds, required fields, responses and role metadata. Runtime validation rejects unknown request fields/query parameters. Backend project and ownership checks are authoritative.
 
 ## Client conventions
 
@@ -47,3 +47,5 @@ See the [bonus model](./models/bonus-features.md) for semantics and the OpenAPI 
 | `POST /api/schedules/{id}/cancel` | Managers; body `{revision}` |
 
 Case bonus APIs share the 100/hour case budget. Schedule writes share 200/hour execution budget; reads use the general budget. The internal native scheduler is not a public endpoint and uses database locking/authorization rather than HTTP tokens. Import rejects files above 512 KiB; the ordinary 1 MiB JSON request limit still applies.
+
+`GET /api/ready` is an unauthenticated, coalesced dependency probe: 200 `{status:"ready"}` or 503 `{status:"unavailable"}`. It checks PostgreSQL and isolated Redis Lua counter writes without consuming authentication/application rate budgets. `/api/health` keeps its original liveness response. See [Redis recovery](./redis-recovery.md) for outage semantics.

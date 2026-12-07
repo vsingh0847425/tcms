@@ -63,3 +63,7 @@ Evidence links above identify the phase suites and browser scripts; the audit re
 | O04 | Version/restore contract and deferred snapshot model | Migration 004, case bonus routes and collaboration UI | Bonus integration: immutable complete snapshots, actor, conflict-safe restore; browser preview and restore |
 | O06 | Schedule contract and lifecycle | [Native scheduler](../../backend/src/schedules.ts), shared manual/scheduled run snapshot, schedules UI | Bonus integration: multi-worker exactly-once occurrence, recurrence, cancellation and revoked access; browser scheduling/cancel |
 | O07 | Case discussion contract | Append-only scoped comments with author/timestamp | Bonus integration: permissions, pagination and immutability; browser multi-role collaboration |
+
+## Redis runtime recovery
+
+[Recovery lifecycle model](./workflows.md) and [readiness contract](./openapi.json) extend V01/V21/V22/V26/V27. [Redis unit tests](../../backend/test/redis.test.ts) verify backoff, bounds and safe diagnostics. [Isolated recovery integration](../../backend/test/redis-recovery.integration.ts) verifies real Redis 7.0.15 startup failure, restart/reconnect, 503/429 enforcement, failed initialization/NOSCRIPT recovery, caching, silent-peer timeouts, signal shutdown, connection/listener stability and unhandled rejection capture. [Operator evidence](../redis-recovery.md) records executed checks and the remaining production acceptance step.

@@ -6,7 +6,7 @@ Update after Phase 2: the [native foundation validation](../phase-2-validation.m
 
 | Artifact | Purpose |
 | --- | --- |
-| [OpenAPI contract](./openapi.json) | 59 operations across 40 paths, 66 schemas, request/response shapes, pagination, security, role and rate-limit metadata; includes Phase 4 membership snapshot and Phase 5 run fields |
+| [OpenAPI contract](./openapi.json) | 60 operations across 41 paths, 66 schemas, request/response shapes, pagination, security, role and rate-limit metadata; includes Phase 4 membership snapshot and Phase 5 run fields |
 | [PostgreSQL schema model](./schema.sql) | 17 tables, enum types, foreign keys, indexes, revision/cache counters and history-protection triggers |
 | [Design decisions](./decisions.md) | Working defaults, source-of-truth rules, service invariants and deferred deployment choices |
 | [Behavior models](./workflows.md) | 11 use cases, session/project/run/defect states, authorization, transactions, idempotency, uploads and caching |

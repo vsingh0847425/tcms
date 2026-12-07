@@ -55,3 +55,11 @@ Public hosting, domain/TLS, storage quota, backup destination, commit identity a
 The API process runs the schedule poller at startup and every 30 seconds (disabled for ordinary `NODE_ENV=test` fixtures). No Docker, cron service or additional worker credential is needed. Apply migration 004 before deploying this API version. Multiple API processes share a PostgreSQL authorization lock; a schedule occurrence and its run commit together. Shutdown waits for current polling work before closing the database pool.
 
 Observe failed schedules in the Schedules page and the safe `Schedule polling failed; pending work will retry.` server message for infrastructure problems. Keep API/PostgreSQL/Redis supervised using the native service templates. Recurrences use UTC intervals, skip accumulated downtime occurrences after one catch-up, and create pending work rather than executing external test automation.
+
+## Redis recovery and EC2/Apache acceptance
+
+See the [Redis recovery implementation and operator guide](./redis-recovery.md) for the incident analysis, startup/shutdown bounds, structured log events, safe isolated fault tests, manual EC2 deployment, unchanged-PID restart verification and rollback. Ubuntu unattended security updates must remain enabled. This change uses the existing Apache HTTPS proxy; it does not require replacing Apache with the earlier Nginx example.
+
+Use `/api/ready` for deployment readiness (200 ready / 503 unavailable); `/api/health` remains liveness only. The readiness probe checks PostgreSQL plus isolated Redis Lua/write capability without consuming user limits. One-second coalescing/caching bounds probe overhead. It is not a full feature acceptance check.
+
+Startup retries Redis for at most 10 seconds, then exits nonzero for systemd to retry. During normal operation, reconnect indefinitely with capped jitter, reject offline work immediately, bound in-flight deadlines/queues, and recover the existing limiter/cache clients automatically. Redis outages remain fail-closed with `503 RATE_LIMIT_UNAVAILABLE`. One-time build/test/cleanup tools intentionally keep one-shot Redis connection behavior.
